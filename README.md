@@ -4,14 +4,16 @@
 
 # OmniRoute (for Home Assistant)
 
+<!-- ha-marketplace:exclude-start -->
 [![GitHub Release](https://img.shields.io/github/release/FaserF/ha-omniroute.svg?style=flat-square)](https://github.com/FaserF/ha-omniroute/releases)
 [![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-omniroute/latest/omniroute.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/ha-omniroute/releases)
 [![License](https://img.shields.io/github/license/FaserF/ha-omniroute.svg?style=flat-square)](LICENSE)
-[![Home Assistant Marketplace](https://img.shields.io/badge/HA-Marketplace-blue.svg?style=flat-square)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=FaserF/ha-omniroute&category=integration)
+[![Home Assistant Marketplace (fka HACS)](https://img.shields.io/badge/HA-Marketplace-blue.svg?style=flat-square)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=FaserF/ha-omniroute&category=integration)
 [![Python 3.14 | 3.15](https://img.shields.io/badge/python-3.14%20%7C%203.15-blue.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Documentation](https://img.shields.io/badge/docs-GitHub_Pages-blue.svg?style=flat-square)](https://faserf.github.io/ha-omniroute/)
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=omniroute)
 [![CI Orchestrator](https://github.com/FaserF/ha-omniroute/actions/workflows/ci-orchestrator.yml/badge.svg)](https://github.com/FaserF/ha-omniroute/actions/workflows/ci-orchestrator.yml)
+<!-- ha-marketplace:exclude-end -->
 
 Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamlessly connects Home Assistant to your local or remote OmniRoute LLM and Audio proxy gateway, providing unified access to voice pipelines, multimodal vision, AI tasks, automated smart home suggestions, image generation, speech synthesis, embeddings, and live provider quota telemetry.
 
@@ -106,11 +108,12 @@ Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamles
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
 ## 📦 Installation
 
-### Home Assistant Marketplace (formerly HACS) (Recommended)
+### Home Assistant Marketplace (fka HACS) (Recommended)
 
-This integration is fully compatible with the official **Home Assistant Marketplace** (native in Home Assistant 2026.11+) and classic HACS setups.
+This integration is fully compatible with the official **Home Assistant Marketplace (fka HACS)** (native in Home Assistant 2026.11+) and classic Home Assistant Marketplace (fka HACS) setups.
 
 [![Open your Home Assistant instance and open the repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=FaserF/ha-omniroute&category=integration)
 
@@ -124,8 +127,8 @@ This integration is fully compatible with the official **Home Assistant Marketpl
 4. Search for **OmniRoute** in the Marketplace catalog.
 5. Click **Download** / **Install** and restart Home Assistant when prompted.
 
-#### Legacy HACS Fallback (Older Home Assistant versions)
-1. Open **HACS** in Home Assistant.
+#### Legacy Home Assistant Marketplace (fka HACS) Fallback (Older Home Assistant versions)
+1. Open **Home Assistant Marketplace (fka HACS)** in Home Assistant.
 2. Go to **Integrations**, click the three dots in the top right corner, and select **Custom repositories**.
 3. Add `https://github.com/FaserF/ha-omniroute` with category **Integration**.
 4. Search for **OmniRoute**, click **Download**, and restart Home Assistant.
@@ -137,6 +140,7 @@ This integration is fully compatible with the official **Home Assistant Marketpl
 3. Restart Home Assistant.
 
 ---
+<!-- ha-marketplace:exclude-end -->
 
 ## ⚙️ Configuration
 

@@ -1,6 +1,11 @@
 {
   "domain": "omniroute",
   "name": "OmniRoute",
+  "categories": [
+    "ai_voice.ai_models",
+    "ai_voice.speech",
+    "ai_voice.voice_assistants"
+  ],
   "codeowners": [
     "@FaserF"
   ],
