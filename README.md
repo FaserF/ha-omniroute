@@ -54,47 +54,57 @@ Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamles
 ## 🌟 Key Features & Platforms
 
 ### 1. 🗣️ Assist Voice & Conversation Agent (`conversation.omniroute_*`)
+
 - **Native LLM Tool / Intent Calling**: Control lights, query states, trigger scripts, and run custom intents with Home Assistant's built-in tool registry.
 - **Cascading Failover**: Route through intelligent cascades (`chat-cascade`, `fast-cascade`, `coding-cascade`) that automatically failover across Google Gemini, Anthropic Claude, OpenAI, DeepSeek, and Groq.
 - **Configurable Parameters**: Custom system prompt with Jinja2 support, temperature, top_p, and token ceilings.
 
 ### 2. 🧠 Native Generative AI Task Engine (`ai_task.omniroute_*`)
+
 - **Home Assistant AI Suggestions**: Fully complies with Home Assistant's AI Task specifications (`GENERATE_DATA`, `GENERATE_IMAGE`, `SUPPORT_ATTACHMENTS`).
 - Selectable under Home Assistant **Settings > Voice Assistants > AI Suggestions** (`ai_task.omniroute_gateway_task_engine`) to power native automation naming and blueprint suggestions.
 
 ### 3. 🤖 AI Automation Suggester (`sensor.omniroute_automation_suggestions` & `omniroute.suggest_automations`)
+
 - **Context-Aware Smart Home Ideas**: Scans your real entities, domains, and areas to generate tailored, ready-to-paste Home Assistant YAML automations.
 - **Persistent Notifications**: Dispatches formatted automation alerts directly into Home Assistant notifications.
 - **Sensor Attributes**: Exposes the suggested description, YAML code block, and metadata for easy display on Lovelace dashboard Markdown cards.
 - **Zero-Dependency Migration**: Directly replaces standalone integrations like `ai_automation_suggester`.
 
 ### 4. 👁️ Multimodal Camera Vision (`omniroute.analyze_camera`)
+
 - **Instant Snapshots**: Grabs still frames from any Home Assistant camera (`camera.front_door`, `camera.driveway`).
 - **Vision Model Inspection**: Feeds snapshots into multimodal vision models to detect package deliveries, license plates, unknown persons, or open garage doors.
 - Returns structured responses directly into automation variables for Telegram or push notifications.
 
 ### 5. 🔊 Text-to-Speech (TTS) (`tts.omniroute`)
+
 - High-quality speech synthesis via OmniRoute's audio synthesis endpoints.
 - Voice switching across natural profiles: `Charon`, `Puck`, `Aoede`, `Kore`, `Fenrir`, `Leda`, `Orus`, and `Zephyr`.
 - Adjustable speed and audio formats (`mp3`, `opus`, `aac`, `flac`, `wav`).
 
 ### 6. 🎙️ Speech-to-Text (STT) (`stt.omniroute`)
+
 - Fast, multi-lingual audio transcription for Assist pipelines and voice satellites.
 - Supports raw WAV streams with automatic sample rate handling.
 
 ### 7. 🎛️ Dynamic Selectors (`select.omniroute_*`)
+
 - **`select.omniroute_active_cascade`**: Change active model cascade (`chat-cascade`, `fast-cascade`, `coding-cascade`, or custom model IDs) on the fly via dashboards or automations without editing config entries.
 - **`select.omniroute_tts_voice`**: Switch active voice persona dynamically.
 
 ### 8. ⚡ Token Optimization & Cache Controls (`switch` & `button`)
+
 - **`switch.omniroute_token_compression`**: Toggle OmniRoute's RTK / Caveman token compression headers (15%–95% prompt token reduction).
 - **`button.omniroute_flush_cache`**: Instant flush of route resolutions and model cache without container restarts.
 
 ### 9. 🎨 AI Image Generation & Display (`image.omniroute_*` & `omniroute.generate_image`)
+
 - Generate pictures using models like `flux-schnell` or SD.
 - **`image.omniroute_latest_generated`**: Lovelace entity that automatically updates with the latest generated image.
 
 ### 10. 📊 Quota Telemetry & Provider Monitoring (`sensor` & `binary_sensor`)
+
 - **Per-Provider Health Binary Sensors**: Individual diagnostic sensors for Google Gemini, Anthropic Claude, OpenAI, DeepSeek, and Groq to flag HTTP 429 rate limits or provider downtime.
 - **Analytics & Quota Sensors**:
   - `sensor.omniroute_daily_tokens_consumed`: Real-time daily token counter.
@@ -104,6 +114,7 @@ Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamles
   - `sensor.omniroute_active_cascades` & `sensor.omniroute_models_registered`.
 
 ### 11. 🧭 Vector Embeddings (`omniroute.generate_embedding`)
+
 - Access `/v1/embeddings` directly in scripts for RAG, smart home knowledge retrieval, or similarity matching.
 
 ---
@@ -121,6 +132,7 @@ This integration is fully compatible with the official **Home Assistant Marketpl
 > This integration is distributed as a custom integration repository. You can add it directly to Home Assistant using the one-click button above or manually following the steps below.
 
 #### Native Marketplace (Home Assistant 2026.11+)
+
 1. Click the **Open Home Assistant** button above, or navigate to **Marketplace** (or **Settings > Integrations > Marketplace**) in your Home Assistant sidebar.
 2. Open the overflow menu (`⋮` three dots) in the top-right corner and select **Custom repositories**.
 3. Enter `https://github.com/FaserF/ha-omniroute` (or `FaserF/ha-omniroute`) with category **Integration** and click **Add**.
@@ -128,6 +140,7 @@ This integration is fully compatible with the official **Home Assistant Marketpl
 5. Click **Download** / **Install** and restart Home Assistant when prompted.
 
 #### Legacy Home Assistant Marketplace (fka HACS) Fallback (Older Home Assistant versions)
+
 1. Open **Home Assistant Marketplace (fka HACS)** in Home Assistant.
 2. Go to **Integrations**, click the three dots in the top right corner, and select **Custom repositories**.
 3. Add `https://github.com/FaserF/ha-omniroute` with category **Integration**.
@@ -153,6 +166,7 @@ This integration is fully compatible with the official **Home Assistant Marketpl
 ### Options Flow Settings
 
 Click **Configure** on the OmniRoute integration card:
+
 - **Chat / Conversation Model**: Default model for Assist voice agent (e.g. `chat-cascade`).
 - **AI Task Model**: Default model for AI Tasks (e.g. `coding-cascade`).
 - **System Prompts**: Customizable prompts with Jinja2 template support.
@@ -164,6 +178,7 @@ Click **Configure** on the OmniRoute integration card:
 ## 🛠️ Service & Action Reference
 
 ### `omniroute.suggest_automations`
+
 Scans Home Assistant entities and creates context-aware automation suggestions with complete YAML code.
 
 ```yaml
@@ -180,6 +195,7 @@ data:
 ```
 
 ### `omniroute.analyze_camera`
+
 Takes a live snapshot from a camera entity and analyzes it using multimodal vision.
 
 ```yaml
@@ -192,6 +208,7 @@ response_variable: camera_result
 ```
 
 ### `omniroute.generate_image`
+
 Generates an image and updates `image.omniroute_latest_generated`.
 
 ```yaml
@@ -203,6 +220,7 @@ data:
 ```
 
 ### `omniroute.execute_ai_task`
+
 Run arbitrary prompts or structured data generation in scripts.
 
 ```yaml
@@ -213,6 +231,7 @@ data:
 ```
 
 ### `omniroute.generate_embedding`
+
 Generates vector representations for text.
 
 ```yaml
@@ -224,6 +243,7 @@ response_variable: embedding_result
 ```
 
 ### `omniroute.flush_cache`
+
 Clears route caches and triggers a coordinator refresh.
 
 ```yaml
@@ -247,6 +267,7 @@ action: omniroute.flush_cache
 ## 🔄 Migrating from `ai_automation_suggester`
 
 If you were using the legacy `ai_automation_suggester` custom component:
+
 1. `ha-omniroute` includes the `omniroute.suggest_automations` action and `sensor.omniroute_automation_suggestions` entity built-in.
 2. In your automations, replace service call `ai_automation_suggester.generate_suggestions` with `omniroute.suggest_automations`.
 3. In dashboard cards, replace `sensor.ai_automation_suggestions_*` with `sensor.omniroute_automation_suggestions`.
@@ -269,6 +290,7 @@ If you were using the legacy `ai_automation_suggester` custom component:
 ## 🧑‍💻 Development
 
 This project uses modern Python development tools:
+
 - `ruff` for linting and formatting
 - `mypy` for static typing
 - `pytest` for unit testing
@@ -282,6 +304,7 @@ uv pip install --system -e ".[test]"
 ### Pre-commit Checks
 
 Before committing, run tests and linters:
+
 ```bash
 ruff format .
 ruff check --fix .
