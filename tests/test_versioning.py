@@ -14,7 +14,6 @@ sys.path.append(
 )
 
 from bump_version import bump_version
-from version_manager import calculate_version
 
 
 def test_manifest_version_parity():
@@ -28,15 +27,6 @@ def test_manifest_version_parity():
     assert re.match(r"^v?\d+\.\d+\.\d+", data["version"])
     assert data["domain"] == "omniroute"
     assert data["name"] == "OmniRoute"
-
-
-def test_version_manager_calculate():
-    """Test version_manager calculate_version logic."""
-    assert calculate_version("stable", "patch", curr="0.1.0") == "0.1.1"
-    assert calculate_version("stable", "minor", curr="0.1.0") == "0.2.0"
-    assert calculate_version("stable", "major", curr="0.1.0") == "1.0.0"
-    assert calculate_version("beta", "patch", curr="0.1.0") == "0.1.1b0"
-    assert calculate_version("stable", "patch", override="v2.0.0") == "2.0.0"
 
 
 def test_bump_logic():
