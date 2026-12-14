@@ -6,10 +6,16 @@ authors = [
     {name = "FaserF", email = "github@fabiseitz.de"}
 ]
 readme = "README.md"
-requires-python = "==3.15.2"
+
+dependencies = [
+    "aiohttp>=3.9.0",
+]
+requires-python = "==3.15.3"
 
 [project.optional-dependencies]
 test = [
+    "aiohttp",
+
     "ha-ffmpeg",
     "mutagen",
     "pillow",
