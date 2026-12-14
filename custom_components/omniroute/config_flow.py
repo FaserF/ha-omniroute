@@ -8,7 +8,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import callback
-from homeassistant.helpers import aiohttp_client, selector
+from homeassistant.helpers import aiohttp_client, llm, selector
 
 from .client import CannotConnect, InvalidAuth, OmniRouteClient, OmniRouteError
 from .const import (
@@ -19,19 +19,48 @@ from .const import (
     CONF_API_KEY,
     CONF_API_URL,
     CONF_CHAT_MODEL,
+    CONF_DECISIONS_API_ENABLED,
+    CONF_DECISIONS_API_KEY,
+    CONF_DECISIONS_API_URL,
+    CONF_DUAL_AI_ENABLED,
+    CONF_DUAL_AI_EXPOSED_ONLY,
+    CONF_DUAL_AI_GRANULARITY,
+    CONF_DUAL_AI_MAX_CHOICES,
+    CONF_LLM_HASS_API,
     CONF_MAX_TOKENS,
     CONF_PROMPT,
     CONF_SCAN_INTERVAL,
+    CONF_SYS1_MAX_TOKENS,
+    CONF_SYS1_MODEL,
+    CONF_SYS1_PROMPT,
+    CONF_SYS1_TEMPERATURE,
+    CONF_SYS1_TIMEOUT,
+    CONF_SYS2_MODEL,
+    CONF_SYS2_PROMPT,
     CONF_TEMPERATURE,
     CONF_TOP_P,
     DEFAULT_AI_TASK_MAX_TOKENS,
     DEFAULT_AI_TASK_PROMPT,
     DEFAULT_AI_TASK_TEMPERATURE,
     DEFAULT_API_URL,
+    DEFAULT_DECISIONS_API_ENABLED,
+    DEFAULT_DECISIONS_API_KEY,
+    DEFAULT_DECISIONS_API_URL,
+    DEFAULT_DUAL_AI_ENABLED,
+    DEFAULT_DUAL_AI_EXPOSED_ONLY,
+    DEFAULT_DUAL_AI_GRANULARITY,
+    DEFAULT_DUAL_AI_MAX_CHOICES,
     DEFAULT_MAX_TOKENS,
     DEFAULT_NAME,
     DEFAULT_PROMPT,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_SYS1_MAX_TOKENS,
+    DEFAULT_SYS1_MODEL,
+    DEFAULT_SYS1_PROMPT,
+    DEFAULT_SYS1_TEMPERATURE,
+    DEFAULT_SYS1_TIMEOUT,
+    DEFAULT_SYS2_MODEL,
+    DEFAULT_SYS2_PROMPT,
     DEFAULT_TEMPERATURE,
     DEFAULT_TOP_P,
     DOMAIN,
@@ -126,11 +155,21 @@ class OmniRouteOptionsFlow(config_entries.OptionsFlow):
             if coordinator and getattr(coordinator, "models", None):
                 models = sorted(set(coordinator.models))
         if not models:
-            models = ["default"]
+            models = [DEFAULT_SYS2_MODEL, DEFAULT_SYS1_MODEL]
+        for cascade in (DEFAULT_SYS2_MODEL, DEFAULT_SYS1_MODEL):
+            if cascade not in models:
+                models.insert(0, cascade)
+
+        hass_api_options = [
+            selector.SelectOptionDict(value=api.id, label=api.name)
+            for api in llm.async_get_apis(self.hass)
+        ]
 
         current_options = self.config_entry.options
-        default_chat = current_options.get(CONF_CHAT_MODEL) or models[0]
-        default_ai_task = current_options.get(CONF_AI_TASK_MODEL) or models[0]
+        default_chat = current_options.get(CONF_CHAT_MODEL) or DEFAULT_SYS2_MODEL
+        default_ai_task = current_options.get(CONF_AI_TASK_MODEL) or DEFAULT_SYS2_MODEL
+        default_sys1 = current_options.get(CONF_SYS1_MODEL) or DEFAULT_SYS1_MODEL
+        default_sys2 = current_options.get(CONF_SYS2_MODEL) or default_chat
 
         schema = vol.Schema(
             {
@@ -235,6 +274,153 @@ class OmniRouteOptionsFlow(config_entries.OptionsFlow):
                         step=5,
                         mode=selector.NumberSelectorMode.BOX,
                         unit_of_measurement="s",
+                    )
+                ),
+                vol.Optional(
+                    CONF_DUAL_AI_ENABLED,
+                    default=current_options.get(
+                        CONF_DUAL_AI_ENABLED, DEFAULT_DUAL_AI_ENABLED
+                    ),
+                ): selector.BooleanSelector(),
+                vol.Optional(
+                    CONF_SYS1_MODEL,
+                    default=default_sys1,
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=models,
+                        custom_value=True,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_SYS2_MODEL,
+                    default=default_sys2,
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=models,
+                        custom_value=True,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_SYS1_PROMPT,
+                    default=current_options.get(CONF_SYS1_PROMPT, DEFAULT_SYS1_PROMPT),
+                ): selector.TemplateSelector(),
+                vol.Optional(
+                    CONF_SYS2_PROMPT,
+                    default=current_options.get(CONF_SYS2_PROMPT, DEFAULT_SYS2_PROMPT),
+                ): selector.TemplateSelector(),
+                vol.Optional(
+                    CONF_SYS1_TEMPERATURE,
+                    default=current_options.get(
+                        CONF_SYS1_TEMPERATURE, DEFAULT_SYS1_TEMPERATURE
+                    ),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0.0,
+                        max=1.0,
+                        step=0.05,
+                        mode=selector.NumberSelectorMode.SLIDER,
+                    )
+                ),
+                vol.Optional(
+                    CONF_SYS1_MAX_TOKENS,
+                    default=current_options.get(
+                        CONF_SYS1_MAX_TOKENS, DEFAULT_SYS1_MAX_TOKENS
+                    ),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=16,
+                        max=1024,
+                        step=8,
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_SYS1_TIMEOUT,
+                    default=current_options.get(
+                        CONF_SYS1_TIMEOUT, DEFAULT_SYS1_TIMEOUT
+                    ),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=2.0,
+                        max=60.0,
+                        step=1.0,
+                        mode=selector.NumberSelectorMode.BOX,
+                        unit_of_measurement="s",
+                    )
+                ),
+                vol.Optional(
+                    CONF_DUAL_AI_EXPOSED_ONLY,
+                    default=current_options.get(
+                        CONF_DUAL_AI_EXPOSED_ONLY, DEFAULT_DUAL_AI_EXPOSED_ONLY
+                    ),
+                ): selector.BooleanSelector(),
+                vol.Optional(
+                    CONF_DUAL_AI_GRANULARITY,
+                    default=current_options.get(
+                        CONF_DUAL_AI_GRANULARITY, DEFAULT_DUAL_AI_GRANULARITY
+                    ),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            selector.SelectOptionDict(
+                                value="full",
+                                label="Full (On / Off / Toggle)",
+                            ),
+                            selector.SelectOptionDict(
+                                value="compact",
+                                label="Compact (On / Off)",
+                            ),
+                            selector.SelectOptionDict(
+                                value="state_aware",
+                                label="Minimal (State-aware single action)",
+                            ),
+                        ],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_DUAL_AI_MAX_CHOICES,
+                    default=current_options.get(
+                        CONF_DUAL_AI_MAX_CHOICES, DEFAULT_DUAL_AI_MAX_CHOICES
+                    ),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=10,
+                        max=255,
+                        step=1,
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_DECISIONS_API_ENABLED,
+                    default=current_options.get(
+                        CONF_DECISIONS_API_ENABLED, DEFAULT_DECISIONS_API_ENABLED
+                    ),
+                ): selector.BooleanSelector(),
+                vol.Optional(
+                    CONF_DECISIONS_API_URL,
+                    default=current_options.get(
+                        CONF_DECISIONS_API_URL, DEFAULT_DECISIONS_API_URL
+                    ),
+                ): selector.TextSelector(),
+                vol.Optional(
+                    CONF_DECISIONS_API_KEY,
+                    default=current_options.get(
+                        CONF_DECISIONS_API_KEY, DEFAULT_DECISIONS_API_KEY
+                    ),
+                ): selector.TextSelector(
+                    selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+                ),
+                vol.Optional(
+                    CONF_LLM_HASS_API,
+                    default=current_options.get(CONF_LLM_HASS_API, []),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=hass_api_options,
+                        multiple=True,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
             }

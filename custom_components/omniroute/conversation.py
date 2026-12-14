@@ -24,12 +24,14 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .client import OmniRouteClient
 from .const import (
     CONF_CHAT_MODEL,
+    CONF_DUAL_AI_ENABLED,
     CONF_MAX_TOKENS,
     CONF_PROMPT,
     CONF_TEMPERATURE,
     CONF_TOP_P,
     DATA_CLIENT,
     DATA_COORDINATOR,
+    DEFAULT_DUAL_AI_ENABLED,
     DEFAULT_FAST_MODEL,
     DEFAULT_MAX_TOKENS,
     DEFAULT_PROMPT,
@@ -40,6 +42,7 @@ from .const import (
     MAX_TOOL_ITERATIONS,
 )
 from .coordinator import OmniRouteDataUpdateCoordinator
+from .dual_ai import async_process_dual_ai
 from .helpers import get_device_info
 
 
@@ -122,6 +125,14 @@ class OmniRouteConversationEntity(
     async def async_process(self, user_input: ConversationInput) -> ConversationResult:
         """Process a conversational input sentence."""
         options = self.entry.options
+        if options.get(CONF_DUAL_AI_ENABLED, DEFAULT_DUAL_AI_ENABLED):
+            return await async_process_dual_ai(
+                self.hass,
+                self.entry,
+                self.client,
+                user_input,
+                agent_id=getattr(self, "entity_id", None),
+            )
         chat_model = options.get(CONF_CHAT_MODEL, DEFAULT_FAST_MODEL)
         prompt_raw = options.get(CONF_PROMPT, DEFAULT_PROMPT)
         temperature = options.get(CONF_TEMPERATURE, DEFAULT_TEMPERATURE)

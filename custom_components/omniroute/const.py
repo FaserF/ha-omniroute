@@ -55,9 +55,9 @@ CONF_STT_LANGUAGE: Final = "stt_language"
 CONF_STT_FORMAT: Final = "stt_format"
 
 # Default values
-DEFAULT_CHAT_MODEL: Final = "default"
-DEFAULT_AI_TASK_MODEL: Final = "default"
-DEFAULT_FAST_MODEL: Final = "default"
+DEFAULT_CHAT_MODEL: Final = "auto/smart"
+DEFAULT_AI_TASK_MODEL: Final = "auto/smart"
+DEFAULT_FAST_MODEL: Final = "auto/system1-router"
 DEFAULT_TTS_MODEL: Final = "tts-latest"
 DEFAULT_TTS_VOICE: Final = "Puck"
 DEFAULT_TTS_SPEED: Final = 1.0
@@ -84,6 +84,48 @@ DEFAULT_AI_TASK_PROMPT: Final = (
 
 CONF_TOKEN_COMPRESSION: Final = "token_compression"
 DEFAULT_TOKEN_COMPRESSION: Final = True
+
+# System 1 & 2 Dual-AI options (universally configurable, OmniRoute auto/* cascades)
+CONF_DUAL_AI_ENABLED: Final = "dual_ai_enabled"
+CONF_SYS1_MODEL: Final = "sys1_model"
+CONF_SYS2_MODEL: Final = "sys2_model"
+CONF_SYS1_PROMPT: Final = "sys1_prompt"
+CONF_SYS2_PROMPT: Final = "sys2_prompt"
+CONF_SYS1_TEMPERATURE: Final = "sys1_temperature"
+CONF_SYS1_MAX_TOKENS: Final = "sys1_max_tokens"
+CONF_SYS1_TIMEOUT: Final = "sys1_timeout"
+CONF_DUAL_AI_EXPOSED_ONLY: Final = "dual_ai_exposed_only"
+CONF_DUAL_AI_GRANULARITY: Final = "dual_ai_granularity"
+CONF_DUAL_AI_MAX_CHOICES: Final = "dual_ai_max_choices"
+CONF_DECISIONS_API_ENABLED: Final = "decisions_api_enabled"
+CONF_DECISIONS_API_URL: Final = "decisions_api_url"
+CONF_DECISIONS_API_KEY: Final = "decisions_api_key"
+
+DEFAULT_DUAL_AI_ENABLED: Final = False
+DEFAULT_SYS1_MODEL: Final = "auto/system1-router"
+DEFAULT_SYS2_MODEL: Final = "auto/smart"
+DEFAULT_SYS1_TEMPERATURE: Final = 0.0
+DEFAULT_SYS1_MAX_TOKENS: Final = 120
+DEFAULT_SYS1_TIMEOUT: Final = 15.0
+DEFAULT_DUAL_AI_EXPOSED_ONLY: Final = True
+DEFAULT_DUAL_AI_GRANULARITY: Final = "full"
+DEFAULT_DUAL_AI_MAX_CHOICES: Final = 255
+DEFAULT_DECISIONS_API_ENABLED: Final = True
+DEFAULT_DECISIONS_API_URL: Final = ""
+DEFAULT_DECISIONS_API_KEY: Final = ""
+
+DEFAULT_SYS1_PROMPT: Final = (
+    "You are a smart home router. The user is in '{room}' speaking via '{device}'. "
+    "Pick the single most appropriate action from the choices to fulfill the command. "
+    "If the user asks a general question or needs multi-step reasoning, select 'CHAT'."
+)
+DEFAULT_SYS2_PROMPT: Final = (
+    "You are a helpful smart home AI. The current time is {time}. "
+    "The user is in '{room}' speaking via '{device}'. "
+    "If the user asked a question, answer concisely. "
+    "If the user issued a device command, summarize the Action State into a natural, "
+    "single-sentence spoken reply."
+)
 
 DEFAULT_TTS_VOICES: Final[list[str]] = [
     "Charon",
