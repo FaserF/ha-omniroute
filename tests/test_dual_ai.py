@@ -180,3 +180,63 @@ async def test_dual_ai_executes_light_and_calls_sys2() -> None:
     result.response.async_set_speech.assert_called_once_with(
         "Desk light set to 50% blue."
     )
+
+
+@pytest.mark.asyncio
+async def test_dual_ai_weather_daily_and_hourly() -> None:
+    """Verify GET_WEATHER fetches both daily and hourly forecasts."""
+    states = [_make_state("weather.home", "sunny", "Home Weather")]
+    hass = _make_hass(states)
+    hass.services.async_call = AsyncMock(
+        side_effect=[
+            {"weather.home": {"forecast": [{"temp": 20}]}},
+            {"weather.home": {"forecast": [{"temp": 18}]}},
+        ]
+    )
+    entry = MagicMock()
+    entry.options = {
+        CONF_DUAL_AI_ENABLED: True,
+        CONF_SYS1_MODEL: "auto/system1-router",
+        CONF_SYS2_MODEL: "auto/smart",
+    }
+    client = MagicMock()
+    client.async_chat_completion = AsyncMock(
+        side_effect=[
+            {
+                "choices": [
+                    {"message": {"content": "GET_WEATHER weather.home (Home Weather)"}}
+                ]
+            },
+            {"choices": [{"message": {"content": "It is sunny, high 20C."}}]},
+        ]
+    )
+    user_input = ConversationInput(
+        text="What is the weather today?",
+        context=MagicMock(),
+        conversation_id="conv-w",
+        device_id=None,
+        language="en",
+    )
+    with (
+        patch(
+            "custom_components.omniroute.dual_ai._is_entity_exposed", return_value=True
+        ),
+        patch(
+            "custom_components.omniroute.dual_ai.er.async_get",
+            return_value=MagicMock(async_get=lambda _: None),
+        ),
+        patch(
+            "custom_components.omniroute.dual_ai.ar.async_get", return_value=MagicMock()
+        ),
+        patch(
+            "custom_components.omniroute.dual_ai.dr.async_get", return_value=MagicMock()
+        ),
+        patch(
+            "custom_components.omniroute.dual_ai.service_helper.async_get_all_descriptions",
+            AsyncMock(return_value={}),
+        ),
+    ):
+        result = await async_process_dual_ai(hass, entry, client, user_input)
+
+    assert hass.services.async_call.await_count == 2
+    assert result.response.async_set_speech.call_args.args[0] == "It is sunny, high 20C."

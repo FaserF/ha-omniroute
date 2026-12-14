@@ -607,18 +607,34 @@ async def async_process_dual_ai(
     if domain == "weather" and entity_id:
         try:
             weather_state = hass.states.get(entity_id)
-            forecasts = await hass.services.async_call(
-                "weather",
-                "get_forecasts",
-                {"entity_id": entity_id, "type": "daily"},
-                blocking=True,
-                return_response=True,
-            )
+            daily_forecasts = None
+            hourly_forecasts = None
+            for f_type in ("daily", "hourly"):
+                try:
+                    res = await hass.services.async_call(
+                        "weather",
+                        "get_forecasts",
+                        {"entity_id": entity_id, "type": f_type},
+                        blocking=True,
+                        return_response=True,
+                    )
+                    if f_type == "daily":
+                        daily_forecasts = res
+                    else:
+                        hourly_forecasts = res
+                except Exception as f_err:  # noqa: BLE001
+                    LOGGER.debug(
+                        "Weather %s forecast failed for %s: %s",
+                        f_type,
+                        entity_id,
+                        f_err,
+                    )
             action_state = {
                 "status": "success",
                 "current": weather_state.state if weather_state else "unknown",
                 "attributes": dict(weather_state.attributes) if weather_state else {},
-                "forecasts": forecasts,
+                "daily_forecasts": daily_forecasts,
+                "hourly_forecasts": hourly_forecasts,
             }
         except Exception as err:  # noqa: BLE001
             LOGGER.warning("Weather fetch failed for %s: %s", entity_id, err)
