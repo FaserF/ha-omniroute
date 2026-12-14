@@ -70,6 +70,18 @@
       },
       "quota_health": {
         "name": "Quota Health"
+      },
+      "daily_tokens": {
+        "name": "Daily Tokens Consumed"
+      },
+      "daily_cost": {
+        "name": "Daily Estimated Cost"
+      },
+      "quota_reset": {
+        "name": "Quota Reset Countdown"
+      },
+      "automation_suggestions": {
+        "name": "AI Automation Suggestions"
       }
     },
     "binary_sensor": {
@@ -78,17 +90,57 @@
       },
       "healthy": {
         "name": "Healthy"
+      },
+      "provider_gemini": {
+        "name": "Provider Google Gemini Health"
+      },
+      "provider_anthropic": {
+        "name": "Provider Anthropic Claude Health"
+      },
+      "provider_openai": {
+        "name": "Provider OpenAI Health"
+      },
+      "provider_deepseek": {
+        "name": "Provider DeepSeek Health"
+      },
+      "provider_groq": {
+        "name": "Provider Groq Health"
       }
     },
     "button": {
-      "web_ui": {
-        "name": "Web UI"
-      },
       "refresh_models": {
         "name": "Reload Models"
       },
-      "ping_gateway": {
-        "name": "Ping Gateway"
+      "flush_cache": {
+        "name": "Flush Cache"
+      }
+    },
+    "select": {
+      "active_cascade": {
+        "name": "Active Cascade"
+      },
+      "tts_voice": {
+        "name": "TTS Voice"
+      }
+    },
+    "switch": {
+      "token_compression": {
+        "name": "Token Compression"
+      }
+    },
+    "image": {
+      "latest_generated_image": {
+        "name": "Latest Generated Image"
+      }
+    },
+    "stt": {
+      "stt": {
+        "name": "Speech-to-Text"
+      }
+    },
+    "tts": {
+      "tts": {
+        "name": "Text-to-Speech"
       }
     },
     "conversation": {

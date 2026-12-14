@@ -269,6 +269,7 @@ mock_submodule("homeassistant.components.image")
 mock_submodule("homeassistant.components.camera")
 mock_submodule("homeassistant.components.diagnostics")
 mock_submodule("homeassistant.components.conversation")
+mock_submodule("homeassistant.components.ai_task")
 mock_submodule("homeassistant.components.stt")
 mock_submodule("homeassistant.components.tts")
 mock_submodule("homeassistant.helpers.device_registry")
@@ -507,6 +508,50 @@ class MockConversationEntity(MockEntity):
 conv_module.ConversationEntity = MockConversationEntity
 conv_module.ConversationEntityFeature = types.SimpleNamespace(CONTROL=1)
 conv_module.MATCH_ALL = "*"
+conv_module.ChatLog = MagicMock
+
+
+# AI Task module
+ai_task_module: Any = sys.modules["homeassistant.components.ai_task"]
+
+
+class MockAITaskEntity(MockEntity):
+    """Mock Home Assistant AITaskEntity."""
+
+    _attr_supported_features: int = 0
+
+    @property
+    def state(self) -> str | None:
+        return getattr(self, "_AITaskEntity__last_activity", None)
+
+
+@dataclass
+class MockGenDataTaskResult:
+    conversation_id: str
+    data: Any
+
+
+@dataclass
+class MockGenImageTaskResult:
+    image_data: bytes
+    conversation_id: str
+    mime_type: str
+    width: int | None = None
+    height: int | None = None
+    model: str | None = None
+    revised_prompt: str | None = None
+
+
+ai_task_module.AITaskEntity = MockAITaskEntity
+ai_task_module.AITaskEntityFeature = types.SimpleNamespace(
+    GENERATE_DATA=1,
+    GENERATE_IMAGE=2,
+    SUPPORT_ATTACHMENTS=4,
+)
+ai_task_module.GenDataTask = MagicMock
+ai_task_module.GenDataTaskResult = MockGenDataTaskResult
+ai_task_module.GenImageTask = MagicMock
+ai_task_module.GenImageTaskResult = MockGenImageTaskResult
 
 
 @dataclass

@@ -25,6 +25,7 @@ from .client import OmniRouteClient
 from .const import (
     CONF_CHAT_MODEL,
     CONF_DUAL_AI_ENABLED,
+    CONF_LLM_HASS_API,
     CONF_MAX_TOKENS,
     CONF_PROMPT,
     CONF_TEMPERATURE,
@@ -43,28 +44,10 @@ from .const import (
 )
 from .coordinator import OmniRouteDataUpdateCoordinator
 from .dual_ai import async_process_dual_ai
+from .dual_ai_helpers import format_llm_tools, strip_thinking
 from .helpers import get_device_info
 
-
-def _format_llm_tools(llm_api: Any) -> list[dict[str, Any]]:
-    """Convert Home Assistant tool schemas into JSON-compatible OpenAPI schemas."""
-    import probatio
-
-    return [
-        {
-            "type": "function",
-            "function": {
-                "name": tool.name,
-                "description": tool.description,
-                "parameters": probatio.to_openapi(
-                    tool.parameters,
-                    custom_serializer=llm_api.custom_serializer,
-                    openapi_version="3.1.0",
-                ),
-            },
-        }
-        for tool in llm_api.tools
-    ]
+_format_llm_tools = format_llm_tools
 
 
 def _serialize_tool_result(tool_result: Any) -> str:
@@ -98,6 +81,7 @@ class OmniRouteConversationEntity(
 
     _attr_has_entity_name = True
     _attr_name = "Assist"
+    _attr_translation_key = "assist"
     _attr_supported_features = ConversationEntityFeature.CONTROL
 
     def __init__(
@@ -162,9 +146,8 @@ class OmniRouteConversationEntity(
                 device_id=user_input.device_id,
                 agent_id=user_input.agent_id,
             )
-            llm_api = await llm.async_get_api(
-                self.hass, llm.LLM_API_ASSIST, llm_context
-            )
+            llm_api_ids = options.get(CONF_LLM_HASS_API) or llm.LLM_API_ASSIST
+            llm_api = await llm.async_get_api(self.hass, llm_api_ids, llm_context)
             if llm_api and getattr(llm_api, "tools", None):
                 tools = _format_llm_tools(llm_api)
             if llm_api and llm_api.api_prompt:
@@ -213,7 +196,7 @@ class OmniRouteConversationEntity(
             tool_calls = msg.get("tool_calls")
 
             if not tool_calls or not llm_api:
-                final_text = msg.get("content") or ""
+                final_text = strip_thinking(str(msg.get("content") or ""))
                 messages.append({"role": "assistant", "content": final_text})
                 break
 
@@ -304,9 +287,8 @@ class OmniRouteConversationEntity(
                 device_id=user_input.device_id,
                 agent_id=user_input.agent_id,
             )
-            llm_api = await llm.async_get_api(
-                self.hass, llm.LLM_API_ASSIST, llm_context
-            )
+            llm_api_ids = options.get(CONF_LLM_HASS_API) or llm.LLM_API_ASSIST
+            llm_api = await llm.async_get_api(self.hass, llm_api_ids, llm_context)
             if llm_api and getattr(llm_api, "tools", None):
                 tools = _format_llm_tools(llm_api)
             if llm_api and llm_api.api_prompt:

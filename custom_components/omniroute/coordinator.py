@@ -84,8 +84,22 @@ class OmniRouteDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "version": str(health.get("version") or "3.8.51"),
                 "healthy": (health.get("status") == "ok")
                 and health.get("reachable", False),
-                "quotas": quotas.get("quotas", {}),
-                "providers": quotas.get("providers", {}),
+                "quotas": quotas.get("quotas", {}) if isinstance(quotas, dict) else {},
+                "providers": quotas.get("providers", {})
+                if isinstance(quotas, dict)
+                else {},
+                "analytics": quotas.get("analytics", {})
+                if isinstance(quotas, dict)
+                else {},
+                "daily_tokens": quotas.get("daily_tokens")
+                if isinstance(quotas, dict)
+                else None,
+                "daily_cost": quotas.get("daily_cost")
+                if isinstance(quotas, dict)
+                else None,
+                "quota_reset": quotas.get("quota_reset")
+                if isinstance(quotas, dict)
+                else None,
             }
         except (CannotConnect, InvalidAuth, OmniRouteError) as err:
             raise UpdateFailed(f"Error communicating with OmniRoute: {err}") from err

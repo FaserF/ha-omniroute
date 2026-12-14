@@ -43,6 +43,7 @@ class OmniRouteTokenCompressionSwitch(
 
     _attr_has_entity_name = True
     _attr_name = "Token Compression"
+    _attr_translation_key = "token_compression"
     _attr_icon = "mdi:arrow-collapse-horizontal"
     _attr_entity_category = EntityCategory.CONFIG
 

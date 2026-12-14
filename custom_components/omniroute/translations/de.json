@@ -70,6 +70,18 @@
       },
       "quota_health": {
         "name": "Kontingent-Zustand"
+      },
+      "daily_tokens": {
+        "name": "Tägliche Tokens"
+      },
+      "daily_cost": {
+        "name": "Geschätzte Tageskosten"
+      },
+      "quota_reset": {
+        "name": "Kontingent-Reset"
+      },
+      "automation_suggestions": {
+        "name": "KI-Automatisierungsvorschläge"
       }
     },
     "binary_sensor": {
@@ -78,17 +90,57 @@
       },
       "healthy": {
         "name": "Fehlerfrei"
+      },
+      "provider_gemini": {
+        "name": "Anbieter Google Gemini"
+      },
+      "provider_anthropic": {
+        "name": "Anbieter Anthropic Claude"
+      },
+      "provider_openai": {
+        "name": "Anbieter OpenAI"
+      },
+      "provider_deepseek": {
+        "name": "Anbieter DeepSeek"
+      },
+      "provider_groq": {
+        "name": "Anbieter Groq"
       }
     },
     "button": {
-      "web_ui": {
-        "name": "Web-UI"
-      },
       "refresh_models": {
         "name": "Modelle neu laden"
       },
-      "ping_gateway": {
-        "name": "Gateway anpingen"
+      "flush_cache": {
+        "name": "Cache leeren"
+      }
+    },
+    "select": {
+      "active_cascade": {
+        "name": "Aktive Kaskade"
+      },
+      "tts_voice": {
+        "name": "TTS-Stimme"
+      }
+    },
+    "switch": {
+      "token_compression": {
+        "name": "Token-Komprimierung"
+      }
+    },
+    "image": {
+      "latest_generated_image": {
+        "name": "Zuletzt generiertes Bild"
+      }
+    },
+    "stt": {
+      "stt": {
+        "name": "Sprache-zu-Text"
+      }
+    },
+    "tts": {
+      "tts": {
+        "name": "Text-zu-Sprache"
       }
     },
     "conversation": {

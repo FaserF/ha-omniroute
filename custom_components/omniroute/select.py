@@ -44,6 +44,7 @@ class OmniRouteActiveCascadeSelect(
 
     _attr_has_entity_name = True
     _attr_name = "Active Cascade"
+    _attr_translation_key = "active_cascade"
     _attr_icon = "mdi:routes"
 
     def __init__(
@@ -61,14 +62,17 @@ class OmniRouteActiveCascadeSelect(
     @property
     def options(self) -> list[str]:
         """Return available cascade / model options dynamically."""
+        opts: list[str] = []
         if self.coordinator.data:
             cascades = self.coordinator.data.get("active_cascades", [])
-            if cascades:
-                return sorted(cascades)
             models = self.coordinator.data.get("models", [])
-            if models:
-                return sorted(models)
-        return ["default"]
+            opts = sorted(cascades) if cascades else sorted(models)
+        if not opts:
+            opts = ["default"]
+        current = self.entry.options.get(CONF_CHAT_MODEL)
+        if current and current not in opts:
+            opts = [current, *opts]
+        return opts
 
     @property
     def current_option(self) -> str | None:
@@ -93,6 +97,7 @@ class OmniRouteTTSVoiceSelect(
 
     _attr_has_entity_name = True
     _attr_name = "TTS Voice"
+    _attr_translation_key = "tts_voice"
     _attr_icon = "mdi:account-voice"
     _attr_entity_category = EntityCategory.CONFIG
 
@@ -111,7 +116,11 @@ class OmniRouteTTSVoiceSelect(
     @property
     def options(self) -> list[str]:
         """Return available TTS voices."""
-        return list(DEFAULT_TTS_VOICES)
+        voices = list(DEFAULT_TTS_VOICES)
+        current = str(self.entry.options.get(CONF_TTS_VOICE, DEFAULT_TTS_VOICE))
+        if current and current not in voices:
+            voices.insert(0, current)
+        return voices
 
     @property
     def current_option(self) -> str | None:

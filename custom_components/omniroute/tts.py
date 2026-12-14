@@ -52,6 +52,7 @@ class OmniRouteTTSEntity(
 
     _attr_has_entity_name = True
     _attr_name = "Text-to-Speech"
+    _attr_translation_key = "tts"
 
     def __init__(
         self,

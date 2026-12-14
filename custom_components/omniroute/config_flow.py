@@ -89,9 +89,13 @@ class OmniRouteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             api_url = user_input[CONF_API_URL].rstrip("/")
             api_key = user_input.get(CONF_API_KEY)
+            is_reauth = getattr(self, "source", None) == getattr(
+                config_entries, "SOURCE_REAUTH", "reauth"
+            )
 
-            await self.async_set_unique_id(api_url.lower())
-            self._abort_if_unique_id_configured()
+            if not is_reauth:
+                await self.async_set_unique_id(api_url.lower())
+                self._abort_if_unique_id_configured()
 
             session = aiohttp_client.async_get_clientsession(self.hass)
             client = OmniRouteClient(session=session, api_url=api_url, api_key=api_key)
@@ -109,6 +113,11 @@ class OmniRouteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 LOGGER.exception("Unexpected exception during setup: %s", exc)
                 errors["base"] = "unknown"
             else:
+                if is_reauth and hasattr(self, "_get_reauth_entry"):
+                    return self.async_update_reload_and_abort(
+                        self._get_reauth_entry(),
+                        data_updates=user_input,
+                    )
                 return self.async_create_entry(
                     title=DEFAULT_NAME,
                     data=user_input,
@@ -160,10 +169,13 @@ class OmniRouteOptionsFlow(config_entries.OptionsFlow):
             if cascade not in models:
                 models.insert(0, cascade)
 
-        hass_api_options = [
-            selector.SelectOptionDict(value=api.id, label=api.name)
-            for api in llm.async_get_apis(self.hass)
-        ]
+        try:
+            hass_api_options = [
+                selector.SelectOptionDict(value=api.id, label=api.name)
+                for api in llm.async_get_apis(self.hass)
+            ]
+        except Exception:  # noqa: BLE001
+            hass_api_options = []
 
         current_options = self.config_entry.options
         default_chat = current_options.get(CONF_CHAT_MODEL) or DEFAULT_SYS2_MODEL

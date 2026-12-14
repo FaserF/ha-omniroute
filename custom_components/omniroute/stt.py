@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterable
-from datetime import UTC, datetime
 
 from homeassistant.components.stt import (
     AudioBitRates,
@@ -54,6 +53,7 @@ class OmniRouteSTTEntity(
 
     _attr_has_entity_name = True
     _attr_name = "Speech-to-Text"
+    _attr_translation_key = "stt"
 
     def __init__(
         self,
@@ -66,16 +66,8 @@ class OmniRouteSTTEntity(
         self.entry = entry
         self.client = client
         self._attr_unique_id = f"{entry.entry_id}_stt"
-        sw_version = None
-        if coordinator.data:
-            sw_version = coordinator.data.get("version")
+        sw_version = coordinator.data.get("version") if coordinator.data else None
         self._attr_device_info = get_device_info(entry, sw_version)
-        self._state_value = datetime.now(UTC).isoformat()
-
-    @property
-    def state(self) -> str:
-        """Return the state of the entity."""
-        return self._state_value
 
     @property
     def supported_languages(self) -> list[str]:
@@ -124,8 +116,9 @@ class OmniRouteSTTEntity(
         if not audio_data:
             return SpeechResult("", SpeechResultState.ERROR)
 
-        # Ensure raw PCM streams are properly wrapped in a WAV container with RIFF header
-        if not audio_data.startswith(b"RIFF"):
+        # Ensure raw PCM WAV streams are wrapped in a WAV container with RIFF header
+        meta_fmt = getattr(metadata, "format", AudioFormats.WAV)
+        if meta_fmt == AudioFormats.WAV and not audio_data.startswith(b"RIFF"):
             try:
                 import io
                 import wave

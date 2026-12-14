@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
 
 from homeassistant.components.button import (
     ButtonEntity,
@@ -59,16 +58,8 @@ class OmniRouteButton(CoordinatorEntity[OmniRouteDataUpdateCoordinator], ButtonE
         self.entry = entry
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
-        sw_version = None
-        if coordinator.data:
-            sw_version = coordinator.data.get("version")
+        sw_version = coordinator.data.get("version") if coordinator.data else None
         self._attr_device_info = get_device_info(entry, sw_version)
-        self._state_value = datetime.now(UTC).isoformat()
-
-    @property
-    def state(self) -> str:
-        """Return the state of the entity."""
-        return self._state_value
 
 
 class OmniRouteRefreshButton(OmniRouteButton):
@@ -88,6 +79,7 @@ class OmniRouteRefreshButton(OmniRouteButton):
             ButtonEntityDescription(
                 key="refresh_models",
                 name="Reload Models",
+                translation_key="refresh_models",
                 icon="mdi:refresh",
                 entity_category=EntityCategory.CONFIG,
             ),
@@ -96,8 +88,6 @@ class OmniRouteRefreshButton(OmniRouteButton):
     async def async_press(self) -> None:
         """Force refresh data in coordinator."""
         _LOGGER.info("Reloading OmniRoute models cache for %s", self.entry.entry_id)
-        self._state_value = datetime.now(UTC).isoformat()
-        self.async_write_ha_state()
         await self.coordinator.async_refresh()
 
 
@@ -118,6 +108,7 @@ class OmniRouteFlushCacheButton(OmniRouteButton):
             ButtonEntityDescription(
                 key="flush_cache",
                 name="Flush Cache",
+                translation_key="flush_cache",
                 icon="mdi:cached",
                 entity_category=EntityCategory.CONFIG,
             ),
@@ -127,6 +118,4 @@ class OmniRouteFlushCacheButton(OmniRouteButton):
         """Clear OmniRoute gateway caches."""
         _LOGGER.info("Flushing OmniRoute caches for %s", self.entry.entry_id)
         await self.client.async_flush_cache()
-        self._state_value = datetime.now(UTC).isoformat()
-        self.async_write_ha_state()
         await self.coordinator.async_refresh()

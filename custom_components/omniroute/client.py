@@ -239,6 +239,37 @@ class OmniRouteClient:
                 "error": str(err),
             }
 
+    async def _async_post_json(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        operation: str,
+        model_for_404: str | None = None,
+    ) -> dict[str, Any]:
+        """POST JSON payload and return parsed response with uniform error mapping."""
+        headers = self._get_headers()
+        headers["Content-Type"] = "application/json"
+        try:
+            async with asyncio.timeout(self._timeout):
+                async with self._session.post(
+                    url, headers=headers, json=payload
+                ) as resp:
+                    if resp.status == 401:
+                        raise InvalidAuth("Invalid authentication token")
+                    if resp.status == 404 and model_for_404 is not None:
+                        raise ModelNotFoundError(f"Model '{model_for_404}' not found")
+                    if resp.status != 200:
+                        raise OmniRouteError(
+                            f"HTTP {resp.status} during {operation}: {await resp.text()}"
+                        )
+                    return await resp.json()
+        except (TimeoutError, aiohttp.ClientError) as err:
+            raise CannotConnect(f"Connection error during {operation}: {err}") from err
+        except InvalidAuth, ModelNotFoundError, OmniRouteError:
+            raise
+        except Exception as err:
+            raise OmniRouteError(f"Unexpected error during {operation}: {err}") from err
+
     async def async_chat_completion(
         self,
         messages: list[dict[str, Any]],
@@ -250,10 +281,6 @@ class OmniRouteClient:
         tool_choice: str | dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Send chat completion request."""
-        url = f"{self._v1_url}/chat/completions"
-        headers = self._get_headers()
-        headers["Content-Type"] = "application/json"
-
         payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
@@ -266,31 +293,12 @@ class OmniRouteClient:
             payload["tools"] = tools
         if tool_choice:
             payload["tool_choice"] = tool_choice
-
-        try:
-            async with asyncio.timeout(self._timeout):
-                async with self._session.post(
-                    url, headers=headers, json=payload
-                ) as resp:
-                    if resp.status == 401:
-                        raise InvalidAuth("Invalid authentication token")
-                    if resp.status == 404:
-                        raise ModelNotFoundError(f"Model '{model}' not found")
-                    if resp.status != 200:
-                        raise OmniRouteError(
-                            f"HTTP {resp.status} during chat completion: {await resp.text()}"
-                        )
-                    return await resp.json()
-        except (TimeoutError, aiohttp.ClientError) as err:
-            raise CannotConnect(
-                f"Connection error during chat completion: {err}"
-            ) from err
-        except InvalidAuth, ModelNotFoundError, OmniRouteError:
-            raise
-        except Exception as err:
-            raise OmniRouteError(
-                f"Unexpected error during chat completion: {err}"
-            ) from err
+        return await self._async_post_json(
+            f"{self._v1_url}/chat/completions",
+            payload,
+            "chat completion",
+            model_for_404=model,
+        )
 
     async def async_create_embeddings(
         self,
@@ -298,34 +306,12 @@ class OmniRouteClient:
         input_text: str | list[str],
     ) -> list[list[float]]:
         """Generate text embeddings."""
-        url = f"{self._v1_url}/embeddings"
-        headers = self._get_headers()
-        headers["Content-Type"] = "application/json"
-
-        payload: dict[str, Any] = {
-            "model": model,
-            "input": input_text,
-        }
-
-        try:
-            async with asyncio.timeout(self._timeout):
-                async with self._session.post(
-                    url, headers=headers, json=payload
-                ) as resp:
-                    if resp.status == 401:
-                        raise InvalidAuth("Invalid authentication token")
-                    if resp.status != 200:
-                        raise OmniRouteError(
-                            f"HTTP {resp.status} during embeddings: {await resp.text()}"
-                        )
-                    data = await resp.json()
-                    return [item["embedding"] for item in data.get("data", [])]
-        except (TimeoutError, aiohttp.ClientError) as err:
-            raise CannotConnect(f"Connection error during embeddings: {err}") from err
-        except InvalidAuth, OmniRouteError:
-            raise
-        except Exception as err:
-            raise OmniRouteError(f"Unexpected error during embeddings: {err}") from err
+        data = await self._async_post_json(
+            f"{self._v1_url}/embeddings",
+            {"model": model, "input": input_text},
+            "embeddings",
+        )
+        return [item["embedding"] for item in data.get("data", [])]
 
     async def async_text_to_speech(
         self,
@@ -380,11 +366,12 @@ class OmniRouteClient:
         headers.pop("Content-Type", None)
 
         data = aiohttp.FormData()
+        is_ogg = audio_data.startswith(b"OggS")
         data.add_field(
             "file",
             audio_data,
-            filename="audio.wav",
-            content_type="audio/wav",
+            filename="audio.ogg" if is_ogg else "audio.wav",
+            content_type="audio/ogg" if is_ogg else "audio/wav",
         )
         data.add_field("model", model)
         data.add_field("response_format", response_format)
@@ -420,44 +407,20 @@ class OmniRouteClient:
         n: int = 1,
     ) -> list[str]:
         """Generate images matching prompt."""
-        url = f"{self._v1_url}/images/generations"
-        headers = self._get_headers()
-        headers["Content-Type"] = "application/json"
-
-        payload = {
-            "model": model,
-            "prompt": prompt,
-            "size": size,
-            "quality": quality,
-            "n": n,
-        }
-
-        try:
-            async with asyncio.timeout(self._timeout):
-                async with self._session.post(
-                    url, headers=headers, json=payload
-                ) as resp:
-                    if resp.status == 401:
-                        raise InvalidAuth("Invalid authentication token")
-                    if resp.status != 200:
-                        raise OmniRouteError(
-                            f"HTTP {resp.status} during image generation: {await resp.text()}"
-                        )
-                    data = await resp.json()
-                    images = data.get("data", [])
-                    return [
-                        item.get("url") or item.get("b64_json", "") for item in images
-                    ]
-        except (TimeoutError, aiohttp.ClientError) as err:
-            raise CannotConnect(
-                f"Connection error during image generation: {err}"
-            ) from err
-        except InvalidAuth, OmniRouteError:
-            raise
-        except Exception as err:
-            raise OmniRouteError(
-                f"Unexpected error during image generation: {err}"
-            ) from err
+        data = await self._async_post_json(
+            f"{self._v1_url}/images/generations",
+            {
+                "model": model,
+                "prompt": prompt,
+                "size": size,
+                "quality": quality,
+                "n": n,
+            },
+            "image generation",
+        )
+        return [
+            item.get("url") or item.get("b64_json", "") for item in data.get("data", [])
+        ]
 
     async def async_flush_cache(self) -> bool:
         """Clear route and model resolution caches in OmniRoute."""
@@ -483,35 +446,17 @@ class OmniRouteClient:
         model: str = "text-embedding-3-small",
     ) -> list[float] | list[list[float]]:
         """Generate text vector embeddings."""
-        url = f"{self._v1_url}/embeddings"
-        headers = self._get_headers()
-        headers["Content-Type"] = "application/json"
-        payload = {"model": model, "input": input_text}
-
-        try:
-            async with asyncio.timeout(self._timeout):
-                async with self._session.post(
-                    url, headers=headers, json=payload
-                ) as resp:
-                    if resp.status == 401:
-                        raise InvalidAuth("Invalid authentication token")
-                    if resp.status != 200:
-                        raise OmniRouteError(
-                            f"HTTP {resp.status} during embedding: {await resp.text()}"
-                        )
-                    data = await resp.json()
-                    res_data = data.get("data", [])
-                    if isinstance(input_text, list):
-                        return [item.get("embedding", []) for item in res_data]
-                    if res_data:
-                        return res_data[0].get("embedding", [])
-                    return []
-        except (TimeoutError, aiohttp.ClientError) as err:
-            raise CannotConnect(f"Connection error during embedding: {err}") from err
-        except InvalidAuth, OmniRouteError:
-            raise
-        except Exception as err:
-            raise OmniRouteError(f"Unexpected error during embedding: {err}") from err
+        data = await self._async_post_json(
+            f"{self._v1_url}/embeddings",
+            {"model": model, "input": input_text},
+            "embedding",
+        )
+        res_data = data.get("data", [])
+        if isinstance(input_text, list):
+            return [item.get("embedding", []) for item in res_data]
+        if res_data:
+            return res_data[0].get("embedding", [])
+        return []
 
     async def async_analyze_camera_image(
         self,

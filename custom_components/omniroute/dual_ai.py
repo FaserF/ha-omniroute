@@ -10,7 +10,6 @@ import uuid
 from typing import Any
 
 import aiohttp
-from homeassistant.components import conversation
 from homeassistant.components.conversation import ConversationInput, ConversationResult
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -27,6 +26,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers import (
     intent,
     llm,
+    template,
 )
 from homeassistant.helpers import (
     service as service_helper,
@@ -71,194 +71,34 @@ from .const import (
     LOGGER,
     MAX_TOOL_ITERATIONS,
 )
-
-VALID_DOMAINS: frozenset[str] = frozenset(
-    {
-        "light",
-        "switch",
-        "climate",
-        "fan",
-        "cover",
-        "media_player",
-        "script",
-        "scene",
-        "weather",
-    }
+from .dual_ai_helpers import (
+    build_choices,
+    execute_llm_tool,
+    extract_light_attributes,
+    format_llm_tools,
+    is_decision_model,
+    is_entity_exposed,
+    normalize_text,
+    resolve_context,
+    strip_thinking,
 )
 
-ACTION_SERVICE_MAP: dict[str, str] = {
-    "TURN_ON": "turn_on",
-    "TURN_OFF": "turn_off",
-    "TOGGLE": "toggle",
-    "OPEN": "open_cover",
-    "CLOSE": "close_cover",
-    "EXECUTE": "turn_on",
-}
+# Re-exported for compatibility with tests and sibling modules
+__all__ = [
+    "_build_choices",
+    "_format_llm_tools",
+    "_is_entity_exposed",
+    "async_process_dual_ai",
+    "extract_light_attributes",
+    "is_decision_model",
+    "normalize_text",
+    "resolve_context",
+    "strip_thinking",
+]
 
-COLOR_TEMP_PRESETS_KELVIN: dict[str, int] = {
-    "warm white": 2700,
-    "soft white": 3000,
-    "neutral white": 4000,
-    "daylight": 4500,
-    "cool white": 5500,
-}
-
-RGB_COLOR_PRESETS: dict[str, tuple[int, int, int]] = {
-    "red": (255, 0, 0),
-    "green": (0, 255, 0),
-    "blue": (0, 0, 255),
-    "yellow": (255, 255, 0),
-    "orange": (255, 165, 0),
-    "purple": (128, 0, 128),
-    "pink": (255, 105, 180),
-    "cyan": (0, 255, 255),
-    "teal": (0, 128, 128),
-    "magenta": (255, 0, 255),
-    "white": (255, 255, 255),
-}
-
-
-def normalize_text(text: str) -> str:
-    """Normalize curly quotes/apostrophes and whitespace for matching."""
-    return (
-        text.replace("\u2019", "'")
-        .replace("\u2018", "'")
-        .replace("\u201c", '"')
-        .replace("\u201d", '"')
-        .strip()
-    )
-
-
-def strip_thinking(text: str) -> str:
-    """Remove <think>...</think> reasoning blocks from spoken replies."""
-    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
-
-
-def is_decision_model(model_name: str) -> bool:
-    """Return True if the model identifier targets a structured Decisions API model."""
-    lower = (model_name or "").lower()
-    return (
-        lower.startswith("perplexity/pplx-decider")
-        or lower.startswith("liquid/d1.1")
-        or lower.startswith("typesafe/")
-        or "decider" in lower
-        or "decision" in lower
-    )
-
-
-def resolve_context(hass: HomeAssistant, device_id: str | None) -> tuple[str, str]:
-    """Resolve originating (room, device) names from device_id."""
-    room = "Unknown Area"
-    device = "Unknown Device"
-    if not device_id:
-        return room, device
-    try:
-        dev_reg = dr.async_get(hass)
-        area_reg = ar.async_get(hass)
-        dev_entry = dev_reg.async_get(device_id)
-        if dev_entry is None:
-            return room, device
-        device = dev_entry.name_by_user or dev_entry.name or device
-        if dev_entry.area_id:
-            area_entry = area_reg.async_get_area(dev_entry.area_id)
-            if area_entry and area_entry.name:
-                room = area_entry.name
-    except Exception as err:  # noqa: BLE001
-        LOGGER.debug("Context resolution failed for device_id=%s: %s", device_id, err)
-    return room, device
-
-
-def extract_light_attributes(user_text: str, target_state: Any) -> dict[str, Any]:
-    """Extract brightness_pct, color_temp_kelvin, and rgb_color from user command."""
-    lower = normalize_text(user_text).lower()
-    attrs: dict[str, Any] = {}
-
-    pct_match = re.search(r"\b(\d{1,3})\s*(?:%|percent\b|prozent\b)", lower)
-    if pct_match:
-        pct = max(0, min(100, int(pct_match.group(1))))
-        attrs["brightness_pct"] = pct
-
-    for preset_name, kelvin in COLOR_TEMP_PRESETS_KELVIN.items():
-        if preset_name in lower:
-            attrs["color_temp_kelvin"] = kelvin
-            break
-
-    if "color_temp_kelvin" not in attrs:
-        for color_name, rgb in RGB_COLOR_PRESETS.items():
-            if re.search(rf"\b{re.escape(color_name)}\b", lower):
-                attrs["rgb_color"] = list(rgb)
-                break
-
-    if target_state is not None and not attrs:
-        return {}
-    return attrs
-
-
-def _format_llm_tools(llm_api: llm.APIInstance) -> list[dict[str, Any]]:
-    """Convert Home Assistant llm.Tool list into OpenAI function schemas."""
-    try:
-        import probatio
-    except ImportError:
-        probatio = None
-
-    unsupported_keys = {"oneOf", "anyOf", "allOf"}
-    formatted: list[dict[str, Any]] = []
-    for tool in llm_api.tools:
-        if probatio is not None:
-            schema = probatio.to_openapi(
-                tool.parameters,
-                custom_serializer=llm_api.custom_serializer,
-                openapi_version="3.1.0",
-            )
-        elif isinstance(tool.parameters, dict):
-            schema = dict(tool.parameters)
-        else:
-            schema = {"type": "object", "properties": {}}
-        schema = {k: v for k, v in schema.items() if k not in unsupported_keys}
-        func_def: dict[str, Any] = {"name": tool.name, "parameters": schema}
-        if tool.description:
-            func_def["description"] = tool.description
-        formatted.append({"type": "function", "function": func_def})
-    return formatted
-
-
-async def _execute_llm_tool(
-    llm_api: llm.APIInstance, tool_name: str, raw_args: Any
-) -> dict[str, Any]:
-    """Execute a Home Assistant llm.Tool safely and return a JSON-serializable dict."""
-    if isinstance(raw_args, dict):
-        tool_args = raw_args
-    elif isinstance(raw_args, str) and raw_args.strip():
-        try:
-            parsed = json.loads(raw_args)
-        except json.JSONDecodeError as err:
-            return {"error": f"Invalid JSON arguments for {tool_name}: {err}"}
-        if not isinstance(parsed, dict):
-            return {"error": f"Tool arguments for {tool_name} must be a JSON object."}
-        tool_args = parsed
-    else:
-        tool_args = {}
-
-    try:
-        result = await llm_api.async_call_tool(
-            llm.ToolInput(id=uuid.uuid4().hex, tool_name=tool_name, tool_args=tool_args)
-        )
-    except Exception as err:  # noqa: BLE001
-        LOGGER.warning("LLM tool %s execution failed: %s", tool_name, err)
-        return {"error": str(err)}
-    return result if isinstance(result, dict) else {"result": result}
-
-
-def _is_entity_exposed(hass: HomeAssistant, entity_id: str) -> bool:
-    """Return True if entity is exposed to Home Assistant Assist."""
-    try:
-        from homeassistant.components.homeassistant.exposed_entities import (
-            async_should_expose,
-        )
-
-        return bool(async_should_expose(hass, conversation.DOMAIN, entity_id))
-    except Exception:  # noqa: BLE001
-        return True
+_format_llm_tools = format_llm_tools
+_execute_llm_tool = execute_llm_tool
+_is_entity_exposed = is_entity_exposed
 
 
 async def _build_choices(
@@ -270,122 +110,39 @@ async def _build_choices(
     max_choices: int,
 ) -> tuple[list[str], dict[str, dict[str, Any]]]:
     """Build prioritized action choices and metadata map capped at max_choices."""
-    query_words = {
-        w
-        for w in re.findall(r"[a-z0-9]+", normalize_text(user_text).lower())
-        if len(w) >= 2
-    }
-    ent_reg = er.async_get(hass)
-    area_reg = ar.async_get(hass)
-    dev_reg = dr.async_get(hass)
+    return await build_choices(
+        hass,
+        user_text,
+        room_context,
+        exposed_only,
+        granularity,
+        max_choices,
+        exposed_fn=_is_entity_exposed,
+        er_mod=er,
+        ar_mod=ar,
+        dr_mod=dr,
+        service_mod=service_helper,
+    )
 
-    script_descriptions: dict[str, Any] = {}
+
+def _render_dual_prompt(
+    hass: HomeAssistant,
+    tpl: str,
+    room_ctx: str,
+    device_ctx: str,
+    now_str: str,
+) -> str:
+    """Safely substitute context placeholders and render optional Jinja templates."""
+    rendered = (
+        tpl.replace("{room}", room_ctx)
+        .replace("{device}", device_ctx)
+        .replace("{time}", now_str)
+    )
     try:
-        all_descs = await service_helper.async_get_all_descriptions(hass)
-        script_descriptions = all_descs.get("script", {}) or {}
-    except Exception as err:  # noqa: BLE001
-        LOGGER.debug("Could not fetch script descriptions: %s", err)
-
-    candidates: list[tuple[int, str, dict[str, Any]]] = []
-
-    for state in hass.states.async_all():
-        entity_id = state.entity_id
-        domain = entity_id.split(".", 1)[0]
-        if domain not in VALID_DOMAINS:
-            continue
-        if state.state in ("unavailable", "unknown"):
-            continue
-
-        is_exposed = _is_entity_exposed(hass, entity_id)
-        if exposed_only and not is_exposed:
-            continue
-
-        friendly = normalize_text(state.attributes.get("friendly_name") or entity_id)
-        area_name = ""
-        try:
-            ent_entry = ent_reg.async_get(entity_id)
-            area_id = ent_entry.area_id if ent_entry else None
-            if not area_id and ent_entry and ent_entry.device_id:
-                dev_entry = dev_reg.async_get(ent_entry.device_id)
-                area_id = dev_entry.area_id if dev_entry else None
-            if area_id:
-                area_obj = area_reg.async_get_area(area_id)
-                if area_obj and area_obj.name:
-                    area_name = area_obj.name
-        except Exception as err:  # noqa: BLE001
-            LOGGER.debug("Area lookup failed for %s: %s", entity_id, err)
-
-        label_suffix = f" ({friendly} - {area_name})" if area_name else f" ({friendly})"
-
-        score = 100 if is_exposed else 0
-        searchable = f"{entity_id} {friendly} {area_name}".lower()
-        for w in query_words:
-            if w in searchable:
-                score += 30
-        if area_name and room_context.lower() == area_name.lower():
-            score += 20
-
-        actions: list[tuple[str, str, dict[str, Any]]] = []
-        if domain == "weather":
-            actions.append(("GET_WEATHER", "get_forecasts", {}))
-        elif domain == "script":
-            svc_name = entity_id.split(".", 1)[1]
-            fields = (script_descriptions.get(svc_name) or {}).get("fields") or {}
-            if fields:
-                template_obj = dict.fromkeys(fields, "")
-                actions.append(
-                    (
-                        f"EXECUTE {entity_id}{label_suffix} params={json.dumps(template_obj)}",
-                        "turn_on",
-                        {"script_template": template_obj},
-                    )
-                )
-            else:
-                actions.append(("EXECUTE", "turn_on", {}))
-        elif domain == "scene":
-            actions.append(("EXECUTE", "turn_on", {}))
-        elif domain == "cover":
-            if granularity == "state_aware":
-                verb = "CLOSE" if state.state == "open" else "OPEN"
-                actions.append((verb, ACTION_SERVICE_MAP[verb], {}))
-            else:
-                actions.append(("OPEN", "open_cover", {}))
-                actions.append(("CLOSE", "close_cover", {}))
-        else:
-            if granularity == "state_aware":
-                verb = "TURN_OFF" if state.state == "on" else "TURN_ON"
-                actions.append((verb, ACTION_SERVICE_MAP[verb], {}))
-            elif granularity == "compact":
-                actions.append(("TURN_ON", "turn_on", {}))
-                actions.append(("TURN_OFF", "turn_off", {}))
-            else:
-                actions.append(("TURN_ON", "turn_on", {}))
-                actions.append(("TURN_OFF", "turn_off", {}))
-                actions.append(("TOGGLE", "toggle", {}))
-
-        for verb, service, extra in actions:
-            choice = (
-                verb
-                if verb.startswith("EXECUTE ")
-                else f"{verb} {entity_id}{label_suffix}"
-            )
-            meta = {
-                "domain": domain,
-                "service": service,
-                "entity_id": entity_id,
-                **extra,
-            }
-            candidates.append((score, choice, meta))
-
-    candidates.sort(key=lambda item: (-item[0], item[1]))
-    budget = max(1, max_choices - 1)
-    selected = candidates[:budget]
-
-    choices = ["CHAT"] + [c[1] for c in selected]
-    action_map: dict[str, dict[str, Any]] = {"CHAT": {"domain": "chat"}}
-    for _, choice_str, meta in selected:
-        action_map[choice_str] = meta
-    return choices, action_map
+        return template.Template(rendered, hass).async_render(parse_result=False)
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.debug("Prompt template render skipped/failed: %s", exc)
+        return rendered
 
 
 async def _call_decisions_api(
@@ -522,6 +279,130 @@ async def _call_sys2(
     return "I completed the tool calls, but reached the maximum reasoning steps."
 
 
+async def _execute_weather_action(
+    hass: HomeAssistant, entity_id: str
+) -> dict[str, Any]:
+    """Fetch current state plus daily and hourly forecasts for a weather entity."""
+    try:
+        weather_state = hass.states.get(entity_id)
+        daily_forecasts = None
+        hourly_forecasts = None
+        for f_type in ("daily", "hourly"):
+            try:
+                res = await hass.services.async_call(
+                    "weather",
+                    "get_forecasts",
+                    {"entity_id": entity_id, "type": f_type},
+                    blocking=True,
+                    return_response=True,
+                )
+                if f_type == "daily":
+                    daily_forecasts = res
+                else:
+                    hourly_forecasts = res
+            except Exception as f_err:  # noqa: BLE001
+                LOGGER.debug(
+                    "Weather %s forecast failed for %s: %s",
+                    f_type,
+                    entity_id,
+                    f_err,
+                )
+        return {
+            "status": "success",
+            "current": weather_state.state if weather_state else "unknown",
+            "attributes": dict(weather_state.attributes) if weather_state else {},
+            "daily_forecasts": daily_forecasts,
+            "hourly_forecasts": hourly_forecasts,
+        }
+    except Exception as err:  # noqa: BLE001
+        LOGGER.warning("Weather fetch failed for %s: %s", entity_id, err)
+        return {"status": "error", "message": str(err)}
+
+
+async def _execute_routed_action(
+    hass: HomeAssistant,
+    client: OmniRouteClient,
+    sys2_model: str,
+    user_text: str,
+    room_ctx: str,
+    device_ctx: str,
+    action_data: dict[str, Any],
+) -> dict[str, Any]:
+    """Execute the routed HA domain/service call and return its Action State dict."""
+    domain = str(action_data.get("domain", "chat"))
+    service = str(action_data.get("service", ""))
+    entity_id = action_data.get("entity_id")
+
+    if domain == "weather" and entity_id:
+        return await _execute_weather_action(hass, entity_id)
+
+    if domain == "script" and action_data.get("script_template") and entity_id:
+        script_tpl = action_data["script_template"]
+        param_prompt = (
+            f'Room: "{room_ctx}"\nDevice: "{device_ctx}"\n'
+            f'User Command: "{user_text}"\n'
+            f"Fill this JSON object with appropriate parameter values (return ONLY valid JSON): "
+            f"{json.dumps(script_tpl)}"
+        )
+        try:
+            raw_params = await _call_sys2(
+                client,
+                sys2_model,
+                "Return ONLY valid JSON.",
+                param_prompt,
+                0.0,
+                1.0,
+                256,
+            )
+            cleaned = re.sub(r"^```(?:json)?|```$", "", raw_params.strip()).strip()
+            svc_vars = json.loads(cleaned) if cleaned else {}
+            if not isinstance(svc_vars, dict):
+                svc_vars = {}
+            svc_name = entity_id.split(".", 1)[1]
+            await hass.services.async_call("script", svc_name, svc_vars, blocking=True)
+            return {
+                "status": "success",
+                "action": f"script.{svc_name}",
+                "variables": svc_vars,
+            }
+        except Exception as err:  # noqa: BLE001
+            LOGGER.warning("Parameterized script %s failed: %s", entity_id, err)
+            return {"status": "error", "message": str(err)}
+
+    if domain != "chat" and domain and service and entity_id:
+        target_state = hass.states.get(entity_id)
+        if target_state is None or target_state.state in ("unavailable", "unknown"):
+            LOGGER.warning("Skipping service call; %s is unavailable", entity_id)
+            return {
+                "status": "error",
+                "message": f"Target entity {entity_id} is unavailable.",
+            }
+        service_data: dict[str, Any] = {"entity_id": entity_id}
+        if domain == "light":
+            light_attrs = extract_light_attributes(user_text, target_state)
+            if light_attrs:
+                if service == "turn_off" and not re.search(
+                    r"\boff\b", user_text.lower()
+                ):
+                    service = "turn_on"
+                if service == "turn_on":
+                    service_data.update(light_attrs)
+        try:
+            await hass.services.async_call(domain, service, service_data, blocking=True)
+            return {"status": "success", "action": f"{service} {entity_id}"}
+        except Exception as err:  # noqa: BLE001
+            LOGGER.warning(
+                "Service call %s.%s failed for %s: %s",
+                domain,
+                service,
+                entity_id,
+                err,
+            )
+            return {"status": "error", "message": str(err)}
+
+    return {"status": "skipped", "message": "User asked a general question."}
+
+
 async def async_process_dual_ai(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -558,8 +439,8 @@ async def async_process_dual_ai(
     room_ctx, device_ctx = resolve_context(hass, user_input.device_id)
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    sys1_prompt = sys1_tpl.format(room=room_ctx, device=device_ctx, time=now_str)
-    sys2_prompt = sys2_tpl.format(room=room_ctx, device=device_ctx, time=now_str)
+    sys1_prompt = _render_dual_prompt(hass, sys1_tpl, room_ctx, device_ctx, now_str)
+    sys2_prompt = _render_dual_prompt(hass, sys2_tpl, room_ctx, device_ctx, now_str)
 
     choices, action_map = await _build_choices(
         hass, user_input.text, room_ctx, exposed_only, granularity, max_choices
@@ -596,114 +477,15 @@ async def async_process_dual_ai(
 
     action_data = action_map.get(decision, {"domain": "chat"})
     domain = str(action_data.get("domain", "chat"))
-    service = str(action_data.get("service", ""))
-    entity_id = action_data.get("entity_id")
-
-    action_state: dict[str, Any] = {
-        "status": "skipped",
-        "message": "User asked a general question.",
-    }
-
-    if domain == "weather" and entity_id:
-        try:
-            weather_state = hass.states.get(entity_id)
-            daily_forecasts = None
-            hourly_forecasts = None
-            for f_type in ("daily", "hourly"):
-                try:
-                    res = await hass.services.async_call(
-                        "weather",
-                        "get_forecasts",
-                        {"entity_id": entity_id, "type": f_type},
-                        blocking=True,
-                        return_response=True,
-                    )
-                    if f_type == "daily":
-                        daily_forecasts = res
-                    else:
-                        hourly_forecasts = res
-                except Exception as f_err:  # noqa: BLE001
-                    LOGGER.debug(
-                        "Weather %s forecast failed for %s: %s",
-                        f_type,
-                        entity_id,
-                        f_err,
-                    )
-            action_state = {
-                "status": "success",
-                "current": weather_state.state if weather_state else "unknown",
-                "attributes": dict(weather_state.attributes) if weather_state else {},
-                "daily_forecasts": daily_forecasts,
-                "hourly_forecasts": hourly_forecasts,
-            }
-        except Exception as err:  # noqa: BLE001
-            LOGGER.warning("Weather fetch failed for %s: %s", entity_id, err)
-            action_state = {"status": "error", "message": str(err)}
-    elif domain == "script" and action_data.get("script_template") and entity_id:
-        script_tpl = action_data["script_template"]
-        param_prompt = (
-            f'Room: "{room_ctx}"\nDevice: "{device_ctx}"\n'
-            f'User Command: "{user_input.text}"\n'
-            f"Fill this JSON object with appropriate parameter values (return ONLY valid JSON): "
-            f"{json.dumps(script_tpl)}"
-        )
-        try:
-            raw_params = await _call_sys2(
-                client,
-                sys2_model,
-                "Return ONLY valid JSON.",
-                param_prompt,
-                0.0,
-                1.0,
-                256,
-            )
-            cleaned = re.sub(r"^```(?:json)?|```$", "", raw_params.strip()).strip()
-            svc_vars = json.loads(cleaned) if cleaned else {}
-            if not isinstance(svc_vars, dict):
-                svc_vars = {}
-            svc_name = entity_id.split(".", 1)[1]
-            await hass.services.async_call("script", svc_name, svc_vars, blocking=True)
-            action_state = {
-                "status": "success",
-                "action": f"script.{svc_name}",
-                "variables": svc_vars,
-            }
-        except Exception as err:  # noqa: BLE001
-            LOGGER.warning("Parameterized script %s failed: %s", entity_id, err)
-            action_state = {"status": "error", "message": str(err)}
-    elif domain != "chat" and domain and service and entity_id:
-        target_state = hass.states.get(entity_id)
-        if target_state is None or target_state.state in ("unavailable", "unknown"):
-            action_state = {
-                "status": "error",
-                "message": f"Target entity {entity_id} is unavailable.",
-            }
-            LOGGER.warning("Skipping service call; %s is unavailable", entity_id)
-        else:
-            service_data: dict[str, Any] = {"entity_id": entity_id}
-            if domain == "light":
-                light_attrs = extract_light_attributes(user_input.text, target_state)
-                if light_attrs:
-                    if service == "turn_off" and not re.search(
-                        r"\boff\b", user_input.text.lower()
-                    ):
-                        service = "turn_on"
-                    if service == "turn_on":
-                        service_data.update(light_attrs)
-            try:
-                await hass.services.async_call(
-                    domain, service, service_data, blocking=True
-                )
-                action_state = {"status": "success", "action": f"{service} {entity_id}"}
-            except Exception as err:  # noqa: BLE001
-                LOGGER.warning(
-                    "Service call %s.%s failed for %s: %s",
-                    domain,
-                    service,
-                    entity_id,
-                    err,
-                )
-                action_state = {"status": "error", "message": str(err)}
+    action_state = await _execute_routed_action(
+        hass,
+        client,
+        sys2_model,
+        user_input.text,
+        room_ctx,
+        device_ctx,
+        action_data,
+    )
 
     llm_api: llm.APIInstance | None = None
     if domain == "chat":
@@ -715,7 +497,7 @@ async def async_process_dual_ai(
                 platform=DOMAIN,
                 context=getattr(user_input, "context", None),
                 language=user_input.language,
-                assistant=conversation.DOMAIN,
+                assistant="conversation",
                 device_id=user_input.device_id,
                 agent_id=agent_id,
             )

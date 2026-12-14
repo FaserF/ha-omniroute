@@ -38,6 +38,7 @@ class OmniRouteLatestGeneratedImage(
 
     _attr_has_entity_name = True
     _attr_name = "Latest Generated Image"
+    _attr_translation_key = "latest_generated_image"
     _attr_icon = "mdi:image-filter-hdr"
 
     def __init__(

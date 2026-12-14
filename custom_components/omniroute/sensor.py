@@ -22,6 +22,21 @@ from .coordinator import OmniRouteDataUpdateCoordinator
 from .helpers import get_device_info
 
 
+def _as_dict(value: Any) -> dict[str, Any]:
+    """Return value if it is a dict, else an empty dict."""
+    return value if isinstance(value, dict) else {}
+
+
+def _safe_float(value: Any, default: float = 0.0) -> float:
+    """Safely coerce numeric values without raising on None/non-numeric strings."""
+    if value is None or value == "":
+        return default
+    try:
+        return float(value)
+    except TypeError, ValueError:
+        return default
+
+
 @dataclass(frozen=True, kw_only=True)
 class OmniRouteSensorEntityDescription(SensorEntityDescription):
     """Describes an OmniRoute sensor entity."""
@@ -53,10 +68,10 @@ SENSOR_DESCRIPTIONS: tuple[OmniRouteSensorEntityDescription, ...] = (
         name="Active Cascades",
         translation_key="active_cascades",
         icon="mdi:transit-connection-variant",
-        value_fn=lambda data: len(data.get("active_cascades", [])),
+        value_fn=lambda data: len(data.get("active_cascades") or []),
         extra_fn=lambda data: {
-            "active_cascades": data.get("active_cascades", []),
-            "cascade_status": data.get("cascade_status", {}),
+            "active_cascades": data.get("active_cascades") or [],
+            "cascade_status": _as_dict(data.get("cascade_status")),
         },
     ),
     OmniRouteSensorEntityDescription(
@@ -68,7 +83,7 @@ SENSOR_DESCRIPTIONS: tuple[OmniRouteSensorEntityDescription, ...] = (
         value_fn=lambda data: data.get("models_count", 0),
         extra_fn=lambda data: {
             "total_models": data.get("models_count", 0),
-            "sample_models": (data.get("models", []) or [])[:20],
+            "sample_models": (data.get("models") or [])[:20],
         },
     ),
     OmniRouteSensorEntityDescription(
@@ -77,14 +92,10 @@ SENSOR_DESCRIPTIONS: tuple[OmniRouteSensorEntityDescription, ...] = (
         translation_key="quota_health",
         icon="mdi:credit-card-check",
         entity_registry_enabled_default=False,
-        value_fn=lambda data: (
-            data.get("quotas", {}).get("status", "optimal")
-            if isinstance(data.get("quotas"), dict)
-            else "optimal"
-        ),
+        value_fn=lambda data: _as_dict(data.get("quotas")).get("status", "optimal"),
         extra_fn=lambda data: {
-            "quotas": data.get("quotas", {}),
-            "providers": data.get("providers", {}),
+            "quotas": _as_dict(data.get("quotas")),
+            "providers": _as_dict(data.get("providers")),
         },
     ),
     OmniRouteSensorEntityDescription(
@@ -95,10 +106,13 @@ SENSOR_DESCRIPTIONS: tuple[OmniRouteSensorEntityDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         value_fn=lambda data: (
             data.get("daily_tokens")
-            or data.get("analytics", {}).get("total_tokens")
-            or data.get("quotas", {}).get("total_tokens", 0)
+            if data.get("daily_tokens") is not None
+            else (
+                _as_dict(data.get("analytics")).get("total_tokens")
+                or _as_dict(data.get("quotas")).get("total_tokens", 0)
+            )
         ),
-        extra_fn=lambda data: data.get("analytics", {}),
+        extra_fn=lambda data: _as_dict(data.get("analytics")),
     ),
     OmniRouteSensorEntityDescription(
         key="daily_cost",
@@ -108,8 +122,10 @@ SENSOR_DESCRIPTIONS: tuple[OmniRouteSensorEntityDescription, ...] = (
         native_unit_of_measurement="USD",
         state_class=SensorStateClass.TOTAL,
         value_fn=lambda data: round(
-            float(
-                data.get("daily_cost") or data.get("analytics", {}).get("cost_usd", 0.0)
+            _safe_float(
+                data.get("daily_cost")
+                if data.get("daily_cost") is not None
+                else _as_dict(data.get("analytics")).get("cost_usd", 0.0)
             ),
             4,
         ),
@@ -121,7 +137,7 @@ SENSOR_DESCRIPTIONS: tuple[OmniRouteSensorEntityDescription, ...] = (
         icon="mdi:clock-fast",
         value_fn=lambda data: str(
             data.get("quota_reset")
-            or data.get("quotas", {}).get("next_reset")
+            or _as_dict(data.get("quotas")).get("next_reset")
             or "Optimal"
         ),
     ),
@@ -194,6 +210,7 @@ class OmniRouteAutomationSuggestionsSensor(
 
     _attr_has_entity_name = True
     _attr_name = "AI Automation Suggestions"
+    _attr_translation_key = "automation_suggestions"
     _attr_icon = "mdi:robot-happy-outline"
 
     def __init__(

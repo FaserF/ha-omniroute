@@ -239,4 +239,6 @@ async def test_dual_ai_weather_daily_and_hourly() -> None:
         result = await async_process_dual_ai(hass, entry, client, user_input)
 
     assert hass.services.async_call.await_count == 2
-    assert result.response.async_set_speech.call_args.args[0] == "It is sunny, high 20C."
+    assert (
+        result.response.async_set_speech.call_args.args[0] == "It is sunny, high 20C."
+    )

@@ -30,6 +30,17 @@ class OmniRouteBinarySensorDescription(BinarySensorEntityDescription):
     attrs_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None
 
 
+def _provider_healthy(data: dict[str, Any], provider: str) -> bool:
+    """Return True unless provider explicitly reports an error status."""
+    providers = data.get("providers")
+    if not isinstance(providers, dict):
+        return True
+    info = providers.get(provider)
+    if not isinstance(info, dict):
+        return True
+    return info.get("status") != "error"
+
+
 BINARY_SENSORS: tuple[OmniRouteBinarySensorDescription, ...] = (
     OmniRouteBinarySensorDescription(
         key="connected",
@@ -50,7 +61,7 @@ BINARY_SENSORS: tuple[OmniRouteBinarySensorDescription, ...] = (
         is_on_fn=lambda data: bool(data.get("healthy", False)),
         attrs_fn=lambda data: {
             "status": data.get("status", "unknown"),
-            "active_cascades_count": len(data.get("active_cascades", [])),
+            "active_cascades_count": len(data.get("active_cascades") or []),
         },
     ),
     OmniRouteBinarySensorDescription(
@@ -60,9 +71,7 @@ BINARY_SENSORS: tuple[OmniRouteBinarySensorDescription, ...] = (
         icon="mdi:google",
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
-        is_on_fn=lambda data: (
-            data.get("providers", {}).get("google", {}).get("status") != "error"
-        ),
+        is_on_fn=lambda data: _provider_healthy(data, "google"),
     ),
     OmniRouteBinarySensorDescription(
         key="provider_anthropic",
@@ -71,9 +80,7 @@ BINARY_SENSORS: tuple[OmniRouteBinarySensorDescription, ...] = (
         icon="mdi:brain",
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
-        is_on_fn=lambda data: (
-            data.get("providers", {}).get("anthropic", {}).get("status") != "error"
-        ),
+        is_on_fn=lambda data: _provider_healthy(data, "anthropic"),
     ),
     OmniRouteBinarySensorDescription(
         key="provider_openai",
@@ -82,9 +89,7 @@ BINARY_SENSORS: tuple[OmniRouteBinarySensorDescription, ...] = (
         icon="mdi:creation",
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
-        is_on_fn=lambda data: (
-            data.get("providers", {}).get("openai", {}).get("status") != "error"
-        ),
+        is_on_fn=lambda data: _provider_healthy(data, "openai"),
     ),
     OmniRouteBinarySensorDescription(
         key="provider_deepseek",
@@ -93,9 +98,7 @@ BINARY_SENSORS: tuple[OmniRouteBinarySensorDescription, ...] = (
         icon="mdi:search-web",
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
-        is_on_fn=lambda data: (
-            data.get("providers", {}).get("deepseek", {}).get("status") != "error"
-        ),
+        is_on_fn=lambda data: _provider_healthy(data, "deepseek"),
     ),
     OmniRouteBinarySensorDescription(
         key="provider_groq",
@@ -104,9 +107,7 @@ BINARY_SENSORS: tuple[OmniRouteBinarySensorDescription, ...] = (
         icon="mdi:lightning-bolt",
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=True,
-        is_on_fn=lambda data: (
-            data.get("providers", {}).get("groq", {}).get("status") != "error"
-        ),
+        is_on_fn=lambda data: _provider_healthy(data, "groq"),
     ),
 )
 
