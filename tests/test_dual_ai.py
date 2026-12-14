@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -41,6 +42,20 @@ def _make_hass(states: list[SimpleNamespace]) -> MagicMock:
     hass.states.get.side_effect = state_map.get
     hass.services.async_call = AsyncMock(return_value=None)
     return hass
+
+
+def _spoken_text(response: Any) -> str:
+    speech = getattr(response, "speech", None)
+    if isinstance(speech, dict):
+        plain = speech.get("plain")
+        if isinstance(plain, dict) and isinstance(plain.get("speech"), str):
+            return plain["speech"]
+    if isinstance(speech, str):
+        return speech
+    call_args = getattr(getattr(response, "async_set_speech", None), "call_args", None)
+    if call_args and call_args.args:
+        return str(call_args.args[0])
+    return ""
 
 
 def test_text_helpers_and_decision_model_detection() -> None:
@@ -177,9 +192,7 @@ async def test_dual_ai_executes_light_and_calls_sys2() -> None:
         {"entity_id": "light.desk", "brightness_pct": 50, "rgb_color": [0, 0, 255]},
         blocking=True,
     )
-    result.response.async_set_speech.assert_called_once_with(
-        "Desk light set to 50% blue."
-    )
+    assert _spoken_text(result.response) == "Desk light set to 50% blue."
 
 
 @pytest.mark.asyncio
@@ -239,6 +252,4 @@ async def test_dual_ai_weather_daily_and_hourly() -> None:
         result = await async_process_dual_ai(hass, entry, client, user_input)
 
     assert hass.services.async_call.await_count == 2
-    assert (
-        result.response.async_set_speech.call_args.args[0] == "It is sunny, high 20C."
-    )
+    assert _spoken_text(result.response) == "It is sunny, high 20C."
