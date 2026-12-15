@@ -6,7 +6,11 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
 from .client import CannotConnect, InvalidAuth, OmniRouteClient, OmniRouteError
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, LOGGER
@@ -102,7 +106,7 @@ class OmniRouteDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 else None,
             }
         except (CannotConnect, InvalidAuth, OmniRouteError) as err:
-            raise UpdateFailed(f"Error communicating with OmniRoute: {err}") from err
+            raise UpdateFailedUnreachable(f"Error communicating with OmniRoute: {err}") from err
         except Exception as err:
             raise UpdateFailed(
                 f"Unexpected error updating OmniRoute data: {err}"
