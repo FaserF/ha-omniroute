@@ -9,7 +9,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
-    UpdateFailedUnreachable,
 )
 
 from .client import CannotConnect, InvalidAuth, OmniRouteClient, OmniRouteError
@@ -106,7 +105,7 @@ class OmniRouteDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 else None,
             }
         except (CannotConnect, InvalidAuth, OmniRouteError) as err:
-            raise UpdateFailedUnreachable(f"Error communicating with OmniRoute: {err}") from err
+            raise UpdateFailed(f"Error communicating with OmniRoute: {err}") from err
         except Exception as err:
             raise UpdateFailed(
                 f"Unexpected error updating OmniRoute data: {err}"
