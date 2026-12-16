@@ -25,6 +25,9 @@
     },
     "abort": {
       "already_configured": "Diese OmniRoute-Instanz ist bereits konfiguriert."
+    },
+    "progress": {
+      "connecting": "Verbindung wird hergestellt und Konfiguration wird geprüft..."
     }
   },
   "options": {
