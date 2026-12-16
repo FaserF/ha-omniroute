@@ -6,6 +6,7 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
@@ -105,7 +106,9 @@ class OmniRouteDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if isinstance(quotas, dict)
                 else None,
             }
-        except (CannotConnect, InvalidAuth, OmniRouteError) as err:
+        except InvalidAuth as err:
+            raise ConfigEntryAuthFailed(f"Invalid authentication token: {err}") from err
+        except (CannotConnect, OmniRouteError) as err:
             raise UpdateFailedUnreachable(f"Error communicating with OmniRoute: {err}") from err
         except Exception as err:
             raise UpdateFailed(
