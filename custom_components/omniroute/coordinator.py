@@ -7,11 +7,12 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.update_coordinator import (
-    DataUpdateCoordinator,
-    UpdateFailed,
-    UpdateFailedUnreachable,
-)
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+try:
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+except ImportError:
+    UpdateFailedUnreachable = UpdateFailed  # type: ignore[misc,assignment]
 
 from .client import CannotConnect, InvalidAuth, OmniRouteClient, OmniRouteError
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, LOGGER
