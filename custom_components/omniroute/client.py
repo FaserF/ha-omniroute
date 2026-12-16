@@ -265,7 +265,7 @@ class OmniRouteClient:
                     return await resp.json()
         except (TimeoutError, aiohttp.ClientError) as err:
             raise CannotConnect(f"Connection error during {operation}: {err}") from err
-        except InvalidAuth, ModelNotFoundError, OmniRouteError:
+        except (InvalidAuth, ModelNotFoundError, OmniRouteError):
             raise
         except Exception as err:
             raise OmniRouteError(f"Unexpected error during {operation}: {err}") from err
@@ -348,7 +348,7 @@ class OmniRouteClient:
                     return await resp.read()
         except (TimeoutError, aiohttp.ClientError) as err:
             raise CannotConnect(f"Connection error during TTS: {err}") from err
-        except InvalidAuth, OmniRouteError:
+        except (InvalidAuth, OmniRouteError):
             raise
         except Exception as err:
             raise OmniRouteError(f"Unexpected error during TTS: {err}") from err
@@ -393,7 +393,7 @@ class OmniRouteClient:
                     return await resp.text()
         except (TimeoutError, aiohttp.ClientError) as err:
             raise CannotConnect(f"Connection error during STT: {err}") from err
-        except InvalidAuth, OmniRouteError:
+        except (InvalidAuth, OmniRouteError):
             raise
         except Exception as err:
             raise OmniRouteError(f"Unexpected error during STT: {err}") from err
@@ -559,7 +559,7 @@ class OmniRouteClient:
             raise CannotConnect(
                 f"Connection error during chat completion stream: {err}"
             ) from err
-        except InvalidAuth, ModelNotFoundError, OmniRouteError:
+        except (InvalidAuth, ModelNotFoundError, OmniRouteError):
             raise
         except Exception as err:
             raise OmniRouteError(
@@ -605,7 +605,7 @@ class OmniRouteClient:
                     yield chunk
         except (TimeoutError, aiohttp.ClientError) as err:
             raise CannotConnect(f"Connection error during TTS stream: {err}") from err
-        except InvalidAuth, OmniRouteError:
+        except (InvalidAuth, OmniRouteError):
             raise
         except Exception as err:
             raise OmniRouteError(f"Unexpected error during TTS stream: {err}") from err
