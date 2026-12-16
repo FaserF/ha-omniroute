@@ -11,6 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import aiohttp_client, llm, selector
 
 from .client import CannotConnect, InvalidAuth, OmniRouteClient, OmniRouteError
+from .config_flow_base import BaseConfigFlow, BaseOptionsFlow
 from .const import (
     CONF_AI_TASK_MAX_TOKENS,
     CONF_AI_TASK_MODEL,
@@ -75,7 +76,7 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
 )
 
 
-class OmniRouteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class OmniRouteConfigFlow(BaseConfigFlow, domain=DOMAIN):
     """Handle a config flow for OmniRoute."""
 
     VERSION = 1
@@ -118,7 +119,7 @@ class OmniRouteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         self._get_reauth_entry(),
                         data_updates=user_input,
                     )
-                return self.async_create_entry(
+                return await self.async_finish_with_privacy(
                     title=DEFAULT_NAME,
                     data=user_input,
                 )
@@ -142,7 +143,7 @@ class OmniRouteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return OmniRouteOptionsFlow()
 
 
-class OmniRouteOptionsFlow(config_entries.OptionsFlow):
+class OmniRouteOptionsFlow(BaseOptionsFlow):
     """Handle options flow for OmniRoute."""
 
     async def async_step_init(
