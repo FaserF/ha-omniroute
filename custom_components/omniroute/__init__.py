@@ -22,6 +22,7 @@ from .const import (
 from .coordinator import OmniRouteDataUpdateCoordinator
 from .helpers import set_integration_version
 from .services import async_setup_services, async_unload_services
+from .frontend import async_setup_frontend
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -80,6 +81,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         f"{DOMAIN}_first_refresh_{entry.entry_id}",
     )
 
+    show_sidebar = bool(entry.options.get('show_in_sidebar', False))
+    entry.async_on_unload(await async_setup_frontend(hass, show_in_sidebar=show_sidebar))
     return True
 
 

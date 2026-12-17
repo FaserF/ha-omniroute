@@ -63,3 +63,5 @@ venv.bak/
 
 # Archives
 *.zip
+node_modules/
+frontend/node_modules/
