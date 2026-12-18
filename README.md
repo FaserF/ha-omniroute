@@ -12,7 +12,7 @@
 [![Python 3.14 | 3.15](https://img.shields.io/badge/python-3.14%20%7C%203.15-blue.svg?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Documentation](https://img.shields.io/badge/docs-GitHub_Pages-blue.svg?style=flat-square)](https://faserf.github.io/ha-omniroute/)
 [![Add to Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=omniroute)
-[![CI Orchestrator](https://github.com/FaserF/ha-omniroute/actions/workflows/ci-orchestrator.yml/badge.svg)](https://github.com/FaserF/ha-omniroute/actions/workflows/ci-orchestrator.yml)
+[![CI Orchestrator](https://github.com/FaserF/ha-omniroute/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ha-omniroute/actions/workflows/ci.yml)
 <!-- ha-marketplace:exclude-end -->
 
 Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamlessly connects Home Assistant to your local or remote OmniRoute LLM and Audio proxy gateway, providing unified access to voice pipelines, multimodal vision, AI tasks, automated smart home suggestions, image generation, speech synthesis, embeddings, and live provider quota telemetry.
