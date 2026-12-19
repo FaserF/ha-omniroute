@@ -1,0 +1,45 @@
+type: ha-integration
+ha_integration:
+  domain: omniroute
+  categories:
+  - ai_voice.ai_models
+  - ai_voice.speech
+  - ai_voice.voice_assistants
+profile: full
+openhands:
+  enabled: true
+  auto_triage: true
+  interactive_commands: true
+code_review:
+  enabled: true
+releases:
+  enabled: true
+permissions:
+  allow_collaborators: true
+  public_actions:
+  - review
+  - help
+  restricted_actions:
+  - resolve
+  - autofix
+  - pause
+deprecated: false
+pages:
+  enabled: true
+sponsors:
+  enabled: true
+  github: FaserF
+  paypal: FaserF
+readme:
+  managed: true
+  owner: FaserF
+  repo_name: ha-omniroute
+  title: OmniRoute
+  tagline: Home Assistant custom integration for OmniRoute and Hermes AI (Conversation,
+    AI Task, TTS, STT & Sensors)
+  docs_url: https://faserf.github.io/ha-omniroute/
+  banner:
+    mode: capsule
+  quick_links: true
+  show_support: true
+  show_agent_commands: true
