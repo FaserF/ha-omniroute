@@ -24,7 +24,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 | | | | |
 | :--- | :--- | :--- | :--- |
 | [📖 Docs](https://faserf.github.io/ha-omniroute/) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-omniroute/issues) |
-| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+| [📦 All HA Projects](https://github.com/FaserF?tab=repositories) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
 <!-- readme:header-end -->
 
 <!-- readme:docs-start -->
@@ -39,38 +39,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 [![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-omniroute/latest/omniroute.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/ha-omniroute/releases)
 <!-- ha-marketplace:exclude-end -->
 
-Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamlessly connects Home Assistant to your local or remote OmniRoute LLM and Audio proxy gateway, providing unified access to voice pipelines, multimodal vision, AI tasks, automated smart home suggestions, image generation, speech synthesis, embeddings, and live provider quota telemetry.
-
-## 🧭 Quick Links
-
-| | | | |
-| :--- | :--- | :--- | :--- |
-| [📖 Documentation Site](https://faserf.github.io/ha-omniroute/) | [✨ Features](#-key-features--platforms) | [📦 Installation](#-installation) | [⚙️ Configuration](#️-configuration) |
-| [🛡️ Security](SECURITY.md) | [🛠️ Services](#️-service--action-reference) | [⚠️ Limitations](#️-limitations--prerequisites) | [🔄 Migration](#-migrating-from-ai_automation_suggester) |
-| [❓ Troubleshooting](#-troubleshooting) | [🧑‍💻 Development](#-development) | [❤️ Support](#️-support-this-project) | [📄 License](#-license) |
-
-## ❤️ Support This Project
-
-> I maintain this integration in my **free time alongside my regular job** — bug hunting, new features, testing on real devices. Test hardware costs money, and every donation helps me stay independent and dedicate more time to open-source work.
->
-> **This project is and will always remain 100% free.** There are no "Premium Upgrades", paid features, or subscriptions. Every feature is available to everyone.
->
-> Donations are completely voluntary — but the more support I receive, the less I depend on other income sources and the more time I can realistically invest into these projects. 💪
-
-<div align="center">
-
-[![GitHub Sponsors](https://img.shields.io/badge/Sponsor%20on-GitHub-%23EA4AAA?style=for-the-badge&logo=github-sponsors&logoColor=white)](https://github.com/sponsors/FaserF)&nbsp;&nbsp;
-
-</div>
-
----
-
-## 🔌 Recommended Hardware & Ecosystem Links
-
-| Device / Service | Integration Use Case | Link |
-| :--- | :--- | :--- |
-| **OpenWrt-compatible Wi-Fi 6/7 Routers & Gateways** | Native Ubus/RPC, WireGuard, SQM & presence detection in Home Assistant | [Official Device Page →](https://fabiseitz.de/go/ha-router) |
-| **Home Assistant Green / Yellow Hub** | Dedicated, power-efficient 24/7 smart home appliance | [Official Device Page →](https://fabiseitz.de/go/ha-hardware) |
+Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamlessly connects Home Assistant to your local or remote OmniRoute LLM and Audio proxy gateway, providing unified access to voice pipelines, multimodal vision, AI tasks, automated smart home suggestions, smart home briefings, image generation, speech synthesis, embeddings, and live provider quota telemetry.
 
 ---
 
@@ -140,15 +109,19 @@ Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamles
 
 - Access `/v1/embeddings` directly in scripts for RAG, smart home knowledge retrieval, or similarity matching.
 
+### 12. ✨ Smart Home Briefing & Habit Engine (`sensor.omniroute_*_home_briefing`)
+
+- Generates concise, structured JSON briefings (`headline`, `summary`, `priority`, `suggested_actions`, `anomalies`) with SHA-256 `context_hash` deduplication and privacy-local habit learning.
+- Fully configurable in the Options Flow (`manual`, `ui_open_cooldown`, `smart_habit`, `both`, cooldown, model, language, domains, custom focus). See [docs/home-briefing.md](docs/home-briefing.md).
+
 ---
 
 <!-- ha-marketplace:exclude-start -->
-## 📦 Installation
+## 📦 Installation (Detailed)
 
-### Home Assistant Marketplace (fka HACS) (Recommended)
+### Marketplace & HACS Setup
 
 This integration is fully compatible with the official **Home Assistant Marketplace (fka HACS)** (native in Home Assistant 2026.11+) and classic Home Assistant Marketplace (fka HACS) setups.
-
 
 > [!NOTE]
 > This integration is distributed as a custom integration repository. You can add it directly to Home Assistant using the one-click button above or manually following the steps below.
@@ -334,11 +307,6 @@ mypy custom_components/omniroute tests
 pytest
 ```
 
----
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 <!-- readme:custom-end -->
 
 <!-- readme:install-start -->
@@ -352,7 +320,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 3. Download the integration and restart Home Assistant.
 4. Add the integration via **Settings → Devices & Services → Add Integration** (`omniroute`).
 
-> 💡 **Browse all FaserF Home Assistant integrations & add-ons:** [https://fabiseitz.de/ha](https://fabiseitz.de/ha)
+> 💡 **Browse all FaserF Home Assistant integrations & add-ons:** [https://github.com/FaserF?tab=repositories](https://github.com/FaserF?tab=repositories)
 
 <!-- ha-marketplace:exclude-end -->
 <!-- readme:install-end -->
@@ -369,7 +337,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 </div>
 
-More sponsorship options: [https://fabiseitz.de/sponsor.html](https://fabiseitz.de/sponsor.html)
+More sponsorship options: [https://github.com/sponsors/FaserF](https://github.com/sponsors/FaserF)
 <!-- readme:support-end -->
 
 <!-- readme:footer-start -->
