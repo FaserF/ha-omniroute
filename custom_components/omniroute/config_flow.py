@@ -19,6 +19,15 @@ from .const import (
     CONF_AI_TASK_TEMPERATURE,
     CONF_API_KEY,
     CONF_API_URL,
+    CONF_BRIEFING_COOLDOWN_MINUTES,
+    CONF_BRIEFING_CUSTOM_FOCUS,
+    CONF_BRIEFING_ENABLED,
+    CONF_BRIEFING_HABIT_LEARNING,
+    CONF_BRIEFING_INCLUDE_DOMAINS,
+    CONF_BRIEFING_LANGUAGE,
+    CONF_BRIEFING_MAX_ENTITIES,
+    CONF_BRIEFING_MODE,
+    CONF_BRIEFING_MODEL,
     CONF_CHAT_MODEL,
     CONF_DECISIONS_API_ENABLED,
     CONF_DECISIONS_API_KEY,
@@ -44,6 +53,15 @@ from .const import (
     DEFAULT_AI_TASK_PROMPT,
     DEFAULT_AI_TASK_TEMPERATURE,
     DEFAULT_API_URL,
+    DEFAULT_BRIEFING_COOLDOWN_MINUTES,
+    DEFAULT_BRIEFING_CUSTOM_FOCUS,
+    DEFAULT_BRIEFING_ENABLED,
+    DEFAULT_BRIEFING_HABIT_LEARNING,
+    DEFAULT_BRIEFING_INCLUDE_DOMAINS,
+    DEFAULT_BRIEFING_LANGUAGE,
+    DEFAULT_BRIEFING_MAX_ENTITIES,
+    DEFAULT_BRIEFING_MODE,
+    DEFAULT_BRIEFING_MODEL,
     DEFAULT_DECISIONS_API_ENABLED,
     DEFAULT_DECISIONS_API_KEY,
     DEFAULT_DECISIONS_API_URL,
@@ -436,6 +454,138 @@ class OmniRouteOptionsFlow(BaseOptionsFlow):
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                vol.Optional(
+                    CONF_BRIEFING_ENABLED,
+                    default=current_options.get(
+                        CONF_BRIEFING_ENABLED, DEFAULT_BRIEFING_ENABLED
+                    ),
+                ): selector.BooleanSelector(),
+                vol.Optional(
+                    CONF_BRIEFING_MODE,
+                    default=current_options.get(
+                        CONF_BRIEFING_MODE, DEFAULT_BRIEFING_MODE
+                    ),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            selector.SelectOptionDict(
+                                value="manual",
+                                label="Manual / Automation only",
+                            ),
+                            selector.SelectOptionDict(
+                                value="ui_open_cooldown",
+                                label="On UI open (respecting cooldown)",
+                            ),
+                            selector.SelectOptionDict(
+                                value="smart_habit",
+                                label="Smart habit windows (learned usage)",
+                            ),
+                            selector.SelectOptionDict(
+                                value="both",
+                                label="UI open + smart habit learning",
+                            ),
+                        ],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_BRIEFING_COOLDOWN_MINUTES,
+                    default=current_options.get(
+                        CONF_BRIEFING_COOLDOWN_MINUTES,
+                        DEFAULT_BRIEFING_COOLDOWN_MINUTES,
+                    ),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1,
+                        max=1440,
+                        step=1,
+                        mode=selector.NumberSelectorMode.BOX,
+                        unit_of_measurement="min",
+                    )
+                ),
+                vol.Optional(
+                    CONF_BRIEFING_MODEL,
+                    default=current_options.get(
+                        CONF_BRIEFING_MODEL, DEFAULT_BRIEFING_MODEL
+                    ),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=models
+                        or [DEFAULT_BRIEFING_MODEL],
+                        custom_value=True,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_BRIEFING_LANGUAGE,
+                    default=current_options.get(
+                        CONF_BRIEFING_LANGUAGE, DEFAULT_BRIEFING_LANGUAGE
+                    ),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            selector.SelectOptionDict(value="auto", label="Auto (HA language)"),
+                            selector.SelectOptionDict(value="de", label="Deutsch (de)"),
+                            selector.SelectOptionDict(value="en", label="English (en)"),
+                        ],
+                        custom_value=True,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_BRIEFING_MAX_ENTITIES,
+                    default=current_options.get(
+                        CONF_BRIEFING_MAX_ENTITIES, DEFAULT_BRIEFING_MAX_ENTITIES
+                    ),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=10,
+                        max=120,
+                        step=5,
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Optional(
+                    CONF_BRIEFING_INCLUDE_DOMAINS,
+                    default=current_options.get(
+                        CONF_BRIEFING_INCLUDE_DOMAINS, DEFAULT_BRIEFING_INCLUDE_DOMAINS
+                    ),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            "weather",
+                            "sun",
+                            "light",
+                            "cover",
+                            "climate",
+                            "person",
+                            "media_player",
+                            "vacuum",
+                            "binary_sensor",
+                            "sensor",
+                            "switch",
+                            "fan",
+                            "calendar",
+                            "todo",
+                            "lock",
+                            "alarm_control_panel",
+                        ],
+                        multiple=True,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(
+                    CONF_BRIEFING_CUSTOM_FOCUS,
+                    default=current_options.get(
+                        CONF_BRIEFING_CUSTOM_FOCUS, DEFAULT_BRIEFING_CUSTOM_FOCUS
+                    ),
+                ): selector.TextSelector(selector.TextSelectorConfig(multiline=True)),
+                vol.Optional(
+                    CONF_BRIEFING_HABIT_LEARNING,
+                    default=current_options.get(
+                        CONF_BRIEFING_HABIT_LEARNING, DEFAULT_BRIEFING_HABIT_LEARNING
+                    ),
+                ): selector.BooleanSelector(),
             }
         )
 

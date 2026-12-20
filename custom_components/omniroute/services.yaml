@@ -180,3 +180,41 @@ suggest_automations:
       selector:
         boolean: {}
 
+generate_home_briefing:
+  description: Generate a smart AI Home Briefing with summary, priority, suggested actions, and anomalies based on live Home Assistant state and learned usage habits.
+  fields:
+    model:
+      description: Override the configured briefing model or cascade alias.
+      example: "auto/fast"
+      required: false
+      selector:
+        text: {}
+    language:
+      description: Output language code (e.g. de, en). Defaults to configured/HA language.
+      example: "de"
+      required: false
+      selector:
+        text: {}
+    custom_focus:
+      description: Optional custom focus instructions for this briefing.
+      example: "Focus on energy usage and public transport delays."
+      required: false
+      selector:
+        text:
+          multiline: true
+    force:
+      description: Bypass context-hash deduplication and force a fresh AI call.
+      default: false
+      required: false
+      selector:
+        boolean: {}
+    max_entities:
+      description: Maximum number of live entities included in the context snapshot.
+      default: 40
+      required: false
+      selector:
+        number:
+          min: 10
+          max: 120
+          mode: box
+

@@ -36,7 +36,7 @@ async def test_button_setup_entry(hass, mock_config_entry):
     await async_setup_entry(hass, mock_config_entry, mock_add)
     assert mock_add.called
     buttons = mock_add.call_args[0][0]
-    assert len(buttons) == 2
+    assert len(buttons) == 3
 
 
 @pytest.mark.asyncio

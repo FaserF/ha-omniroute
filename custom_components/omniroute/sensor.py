@@ -15,9 +15,15 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_entity import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DATA_COORDINATOR, DATA_SUGGESTIONS_SENSOR, DOMAIN
+from .const import (
+    DATA_BRIEFING_SENSOR,
+    DATA_COORDINATOR,
+    DATA_SUGGESTIONS_SENSOR,
+    DOMAIN,
+)
 from .coordinator import OmniRouteDataUpdateCoordinator
 from .helpers import get_device_info
 
@@ -160,6 +166,9 @@ async def async_setup_entry(
     sugg_sensor = OmniRouteAutomationSuggestionsSensor(coordinator, entry)
     entities.append(sugg_sensor)
     data[DATA_SUGGESTIONS_SENSOR] = sugg_sensor
+    briefing_sensor = OmniRouteHomeBriefingSensor(coordinator, entry)
+    entities.append(briefing_sensor)
+    data[DATA_BRIEFING_SENSOR] = briefing_sensor
     async_add_entities(entities)
 
 
@@ -254,5 +263,75 @@ class OmniRouteAutomationSuggestionsSensor(
             "last_update": datetime.now(UTC).isoformat(),
             "entities_processed_count": entities_processed_count,
             "model": model,
+        }
+        self.async_write_ha_state()
+
+
+class OmniRouteHomeBriefingSensor(
+    CoordinatorEntity[OmniRouteDataUpdateCoordinator], RestoreEntity, SensorEntity
+):
+    """Sensor exposing the latest AI-generated Home Briefing, actions & anomalies."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Home Briefing"
+    _attr_translation_key = "home_briefing"
+    _attr_icon = "mdi:sparkles"
+
+    def __init__(
+        self,
+        coordinator: OmniRouteDataUpdateCoordinator,
+        entry: ConfigEntry,
+    ) -> None:
+        """Initialize Home Briefing sensor."""
+        super().__init__(coordinator)
+        self.entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_home_briefing"
+        sw_version = coordinator.data.get("version") if coordinator.data else None
+        self._attr_device_info = get_device_info(entry, sw_version)
+        self._state = "Ready"
+        self._attributes: dict[str, Any] = {
+            "priority": "ok",
+            "suggested_actions": [],
+            "anomalies": [],
+            "entities_processed_count": 0,
+        }
+
+    async def async_added_to_hass(self) -> None:
+        """Restore latest briefing across HA restarts without calling the LLM."""
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        if last_state and last_state.state not in ("unknown", "unavailable", ""):
+            self._state = last_state.state
+            self._attributes = {
+                k: v
+                for k, v in dict(last_state.attributes).items()
+                if k not in ("friendly_name", "icon")
+            }
+
+    @property
+    def native_value(self) -> str:
+        """Return briefing headline."""
+        return self._state
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return briefing attributes."""
+        return {k: v for k, v in self._attributes.items() if v is not None}
+
+    def set_briefing(self, briefing: dict[str, Any]) -> None:
+        """Update briefing content and write HA state."""
+        self._state = str(briefing.get("headline") or "Ready")
+        self._attributes = {
+            "summary": briefing.get("summary", ""),
+            "priority": briefing.get("priority", "info"),
+            "suggested_actions": briefing.get("suggested_actions", []),
+            "anomalies": briefing.get("anomalies", []),
+            "generated_at": briefing.get("generated_at"),
+            "model": briefing.get("model"),
+            "language": briefing.get("language"),
+            "context_hash": briefing.get("context_hash"),
+            "cached": bool(briefing.get("cached", False)),
+            "entities_processed_count": briefing.get("entities_processed_count", 0),
+            "offline_count": briefing.get("offline_count", 0),
         }
         self.async_write_ha_state()

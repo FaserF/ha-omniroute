@@ -1,0 +1,232 @@
+"""Unit tests for the OmniRoute Smart Briefing & Habit Engine."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+
+from custom_components.omniroute.briefing import (
+    HomeBriefingManager,
+    async_generate_home_briefing,
+    build_briefing_messages,
+    collect_home_context,
+    compute_context_hash,
+    parse_briefing_response,
+)
+from custom_components.omniroute.button import OmniRouteGenerateBriefingButton
+from custom_components.omniroute.const import (
+    CONF_BRIEFING_COOLDOWN_MINUTES,
+    CONF_BRIEFING_ENABLED,
+    CONF_BRIEFING_HABIT_LEARNING,
+    CONF_BRIEFING_MODE,
+    DATA_BRIEFING_MANAGER,
+    DATA_BRIEFING_SENSOR,
+    DATA_CLIENT,
+    DOMAIN,
+)
+from custom_components.omniroute.sensor import OmniRouteHomeBriefingSensor
+
+
+def _make_state(entity_id: str, state: str, attrs: dict | None = None) -> SimpleNamespace:
+    return SimpleNamespace(entity_id=entity_id, state=state, attributes=attrs or {})
+
+
+def _make_hass(states: list[SimpleNamespace], options: dict | None = None) -> MagicMock:
+    hass = MagicMock()
+    hass.config.language = "de"
+    hass.states.async_all.return_value = states
+    entry = SimpleNamespace(entry_id="entry_1", options=options or {}, data={})
+    hass.config_entries.async_entries.return_value = [entry]
+    hass.config_entries.async_get_entry.return_value = entry
+    hass.data = {DOMAIN: {}}
+    return hass
+
+
+def test_collect_home_context_filters_offline_and_groups_domains() -> None:
+    hass = _make_hass(
+        [
+            _make_state("weather.home", "cloudy", {"temperature": 2.1, "humidity": 80}),
+            _make_state("sun.sun", "below_horizon"),
+            _make_state("light.living", "on", {"friendly_name": "Stehlampe"}),
+            _make_state("light.dead", "unavailable", {"friendly_name": "Offline Lamp"}),
+            _make_state("cover.wz", "open", {"friendly_name": "WZ Links"}),
+            _make_state("person.fabian", "home", {"friendly_name": "Fabian"}),
+            _make_state(
+                "binary_sensor.delay",
+                "on",
+                {"friendly_name": "S-Bahn Delay", "device_class": "problem"},
+            ),
+            _make_state(
+                "sensor.power",
+                "420",
+                {"device_class": "power", "unit_of_measurement": "W"},
+            ),
+        ]
+    )
+
+    ctx = collect_home_context(hass, max_entities=40)
+    assert ctx["weather"]["temperature"] == 2.1
+    assert ctx["sun"] == "below_horizon"
+    assert len(ctx["lights_on"]) == 1
+    assert len(ctx["open_covers"]) == 1
+    assert ctx["people_home"] == ["Fabian"]
+    assert len(ctx["active_alerts"]) == 1
+    assert ctx["key_sensors"]["sensor.power"] == "420 W"
+    assert ctx["offline_count"] == 1
+
+
+def test_compute_context_hash_ignores_timestamp() -> None:
+    a = {"timestamp_utc": "2026-12-20T08:00Z", "lights_on": ["a"]}
+    b = {"timestamp_utc": "2026-12-20T09:00Z", "lights_on": ["a"]}
+    c = {"timestamp_utc": "2026-12-20T09:00Z", "lights_on": ["b"]}
+    assert compute_context_hash(a) == compute_context_hash(b)
+    assert compute_context_hash(a) != compute_context_hash(c)
+
+
+def test_parse_briefing_response_handles_fenced_and_malformed_json() -> None:
+    raw = """```json
+    {"headline":"Alles ruhig","summary":"2°C draußen, 1 Licht an.","priority":"ok",
+     "suggested_actions":[{"title":"Rollladen zu","entity_id":"cover.wz","action":"close_cover","reason":"Dunkel"}],
+     "anomalies":[]}
+    ```"""
+    parsed = parse_briefing_response(raw)
+    assert parsed["headline"] == "Alles ruhig"
+    assert parsed["priority"] == "ok"
+    assert len(parsed["suggested_actions"]) == 1
+
+    fallback = parse_briefing_response("Plain text fallback without json")
+    assert fallback["priority"] == "info"
+    assert "Plain text fallback" in fallback["headline"]
+
+
+def test_build_briefing_messages_includes_focus_and_habits() -> None:
+    msgs = build_briefing_messages(
+        {"lights_on": []},
+        language="de",
+        custom_focus="Focus on S-Bahn",
+        habits={"top_hours": ["0-08"], "top_actions": ["cover.wz"]},
+    )
+    assert "German (de)" in msgs[0]["content"]
+    assert "Focus on S-Bahn" in msgs[0]["content"]
+    assert "cover.wz" in msgs[0]["content"]
+
+
+@pytest.mark.asyncio
+async def test_generate_briefing_caches_unchanged_context_and_forces_refresh() -> None:
+    hass = _make_hass(
+        [_make_state("weather.home", "sunny", {"temperature": 5})],
+        options={"briefing_model": "auto/fast", "briefing_language": "de"},
+    )
+    client = MagicMock()
+    client.async_chat_completion = AsyncMock(
+        return_value={
+            "choices": [
+                {
+                    "message": {
+                        "content": json.dumps(
+                            {
+                                "headline": "Sonnig und ruhig",
+                                "summary": "Draußen 5°C, keine Störungen.",
+                                "priority": "ok",
+                                "suggested_actions": [],
+                                "anomalies": [],
+                            }
+                        )
+                    }
+                }
+            ]
+        }
+    )
+    manager = HomeBriefingManager(hass, "entry_1")
+    manager._store = MagicMock()
+    manager._store.async_load = AsyncMock(return_value={})
+    manager._store.async_save = AsyncMock()
+
+    coordinator = MagicMock()
+    coordinator.data = {"version": "1.0.3"}
+    entry = hass.config_entries.async_get_entry("entry_1")
+    sensor = OmniRouteHomeBriefingSensor(coordinator, entry)
+    sensor.async_write_ha_state = MagicMock()
+
+    hass.data[DOMAIN]["entry_1"] = {
+        DATA_CLIENT: client,
+        DATA_BRIEFING_MANAGER: manager,
+        DATA_BRIEFING_SENSOR: sensor,
+    }
+
+    first = await async_generate_home_briefing(hass, "entry_1")
+    assert first["cached"] is False
+    assert first["headline"] == "Sonnig und ruhig"
+    assert sensor.native_value == "Sonnig und ruhig"
+    assert client.async_chat_completion.await_count == 1
+
+    second = await async_generate_home_briefing(hass, "entry_1")
+    assert second["cached"] is True
+    assert client.async_chat_completion.await_count == 1
+
+    third = await async_generate_home_briefing(hass, "entry_1", force=True)
+    assert third["cached"] is False
+    assert client.async_chat_completion.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_ui_open_respects_mode_cooldown_and_habit_learning() -> None:
+    t0 = datetime(2026, 12, 20, 9, 0, tzinfo=UTC)
+    hass = _make_hass(
+        [_make_state("weather.home", "cloudy", {"temperature": 2})],
+        options={
+            CONF_BRIEFING_ENABLED: True,
+            CONF_BRIEFING_MODE: "manual",
+            CONF_BRIEFING_COOLDOWN_MINUTES: 30,
+            CONF_BRIEFING_HABIT_LEARNING: True,
+        },
+    )
+    client = MagicMock()
+    client.async_chat_completion = AsyncMock(
+        return_value={"choices": [{"message": {"content": '{"headline":"OK","summary":"Test","priority":"ok"}'}}]}
+    )
+    manager = HomeBriefingManager(hass, "entry_1")
+    manager._store = MagicMock()
+    manager._store.async_load = AsyncMock(return_value={})
+    manager._store.async_save = AsyncMock()
+    hass.data[DOMAIN]["entry_1"] = {
+        DATA_CLIENT: client,
+        DATA_BRIEFING_MANAGER: manager,
+    }
+
+    # Manual mode records habit open but never triggers LLM
+    res = await manager.async_maybe_refresh_on_ui_open(now=t0)
+    assert res is None
+    assert client.async_chat_completion.await_count == 0
+    assert manager.get_habit_summary()["top_hours"] == [f"{t0.weekday()}-09"]
+
+    # Switch to ui_open_cooldown -> triggers once, skips within cooldown, triggers after
+    entry = hass.config_entries.async_get_entry("entry_1")
+    entry.options[CONF_BRIEFING_MODE] = "ui_open_cooldown"
+    res2 = await manager.async_maybe_refresh_on_ui_open(now=t0)
+    assert res2 is not None
+    assert client.async_chat_completion.await_count == 1
+
+    res3 = await manager.async_maybe_refresh_on_ui_open(now=t0 + timedelta(minutes=10))
+    assert res3 is None
+    assert client.async_chat_completion.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_refresh_button_forces_briefing() -> None:
+    hass = _make_hass([_make_state("weather.home", "clear", {"temperature": 3})])
+    client = MagicMock()
+    client.async_chat_completion = AsyncMock(
+        return_value={"choices": [{"message": {"content": '{"headline":"Frisch","summary":"Neu","priority":"info"}'}}]}
+    )
+    hass.data[DOMAIN]["entry_1"] = {DATA_CLIENT: client}
+    coordinator = MagicMock()
+    coordinator.data = {"version": "1.0.3"}
+    btn = OmniRouteGenerateBriefingButton(coordinator, client, hass.config_entries.async_get_entry("entry_1"))
+    btn.hass = hass
+    await btn.async_press()
+    assert client.async_chat_completion.await_count == 1

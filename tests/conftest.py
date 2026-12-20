@@ -260,6 +260,48 @@ mock_submodule("homeassistant.helpers.config_validation")
 mock_submodule("homeassistant.helpers.template")
 mock_submodule("homeassistant.helpers.selector")
 mock_submodule("homeassistant.helpers.llm")
+mock_submodule("homeassistant.helpers.storage")
+mock_submodule("homeassistant.helpers.restore_entity")
+mock_submodule("homeassistant.components.http")
+
+
+class MockStore:
+    """Lightweight Store mock for unit tests."""
+
+    def __class_getitem__(cls, _):
+        return cls
+
+    def __init__(self, hass: Any, version: int, key: str) -> None:
+        self.hass = hass
+        self.version = version
+        self.key = key
+        self._data: Any = None
+
+    async def async_load(self) -> Any:
+        return self._data
+
+    async def async_save(self, data: Any) -> None:
+        self._data = data
+
+
+class MockRestoreEntity:
+    """Lightweight RestoreEntity mixin mock for unit tests."""
+
+    async def async_get_last_state(self) -> Any:
+        return None
+
+
+class MockHomeAssistantView:
+    """Lightweight HomeAssistantView mock for unit tests."""
+
+    url: str = ""
+    name: str = ""
+    requires_auth: bool = True
+
+
+sys.modules["homeassistant.helpers.storage"].Store = MockStore
+sys.modules["homeassistant.helpers.restore_entity"].RestoreEntity = MockRestoreEntity
+sys.modules["homeassistant.components.http"].HomeAssistantView = MockHomeAssistantView
 mock_submodule("homeassistant.components.sensor")
 mock_submodule("homeassistant.components.binary_sensor")
 mock_submodule("homeassistant.components.button")
