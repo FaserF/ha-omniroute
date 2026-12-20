@@ -90,6 +90,11 @@ class OmniRouteAITaskEntity(
         self._status = "ready"
 
     @property
+    def available(self) -> bool:
+        """Keep AI task entity available even if periodic metadata polling fails."""
+        return True
+
+    @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return extra state attributes."""
         options = self.entry.options

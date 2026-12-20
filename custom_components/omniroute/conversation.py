@@ -102,6 +102,11 @@ class OmniRouteConversationEntity(
         self.history: dict[str, list[dict[str, Any]]] = {}
 
     @property
+    def available(self) -> bool:
+        """Keep conversation agent available even if periodic metadata polling fails."""
+        return True
+
+    @property
     def supported_languages(self) -> list[str] | Literal["*"]:
         """Return supported languages."""
         return MATCH_ALL
