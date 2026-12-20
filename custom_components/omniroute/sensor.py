@@ -15,7 +15,7 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.restore_entity import RestoreEntity
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
@@ -24,6 +24,7 @@ from .const import (
     DATA_SUGGESTIONS_SENSOR,
     DOMAIN,
 )
+from .context_engine import compute_context_phase
 from .coordinator import OmniRouteDataUpdateCoordinator
 from .helpers import get_device_info
 
@@ -169,6 +170,7 @@ async def async_setup_entry(
     briefing_sensor = OmniRouteHomeBriefingSensor(coordinator, entry)
     entities.append(briefing_sensor)
     data[DATA_BRIEFING_SENSOR] = briefing_sensor
+    entities.append(OmniRouteContextPhaseSensor(coordinator, entry))
     async_add_entities(entities)
 
 
@@ -335,3 +337,44 @@ class OmniRouteHomeBriefingSensor(
             "offline_count": briefing.get("offline_count", 0),
         }
         self.async_write_ha_state()
+
+
+class OmniRouteContextPhaseSensor(
+    CoordinatorEntity[OmniRouteDataUpdateCoordinator], SensorEntity
+):
+    """Deterministic zero-token sensor exposing current home context phase & layout slots."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Home Context Phase"
+    _attr_translation_key = "context_phase"
+    _attr_icon = "mdi:home-analytics"
+
+    def __init__(
+        self,
+        coordinator: OmniRouteDataUpdateCoordinator,
+        entry: ConfigEntry,
+    ) -> None:
+        """Initialize context phase sensor."""
+        super().__init__(coordinator)
+        self.entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_context_phase"
+        sw_version = coordinator.data.get("version") if coordinator.data else None
+        self._attr_device_info = get_device_info(entry, sw_version)
+
+    def _compute(self) -> dict[str, Any]:
+        hass = self.hass or getattr(self.coordinator, "hass", None)
+        if hass is None:
+            return {"phase": "unknown", "layout_slots": []}
+        return compute_context_phase(hass)
+
+    @property
+    def native_value(self) -> str:
+        """Return current context phase identifier."""
+        return str(self._compute().get("phase") or "unknown")
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return boolean visibility flags and ordered layout slots."""
+        data = self._compute()
+        data.pop("phase", None)
+        return data

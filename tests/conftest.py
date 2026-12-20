@@ -262,6 +262,7 @@ mock_submodule("homeassistant.helpers.selector")
 mock_submodule("homeassistant.helpers.llm")
 mock_submodule("homeassistant.helpers.storage")
 mock_submodule("homeassistant.helpers.restore_entity")
+mock_submodule("homeassistant.helpers.restore_state")
 mock_submodule("homeassistant.components.http")
 mock_submodule("faserf_ha_templates")
 mock_submodule("faserf_ha_templates.panel_loader")
@@ -307,6 +308,7 @@ class MockHomeAssistantView:
 
 sys.modules["homeassistant.helpers.storage"].Store = MockStore
 sys.modules["homeassistant.helpers.restore_entity"].RestoreEntity = MockRestoreEntity
+sys.modules["homeassistant.helpers.restore_state"].RestoreEntity = MockRestoreEntity
 sys.modules["homeassistant.components.http"].HomeAssistantView = MockHomeAssistantView
 mock_submodule("homeassistant.components.sensor")
 mock_submodule("homeassistant.components.binary_sensor")
