@@ -266,6 +266,9 @@ mock_submodule("homeassistant.components.http")
 mock_submodule("faserf_ha_templates")
 mock_submodule("faserf_ha_templates.panel_loader")
 mock_submodule("faserf_ha_templates.config_flow_base")
+sys.modules["faserf_ha_templates.panel_loader"].async_setup_ha_panel_frontend = AsyncMock(
+    return_value=lambda: None
+)
 
 
 class MockStore:
@@ -368,6 +371,7 @@ coord_module: Any = sys.modules["homeassistant.helpers.update_coordinator"]
 coord_module.DataUpdateCoordinator = MockDataUpdateCoordinator
 coord_module.CoordinatorEntity = MockCoordinatorEntity
 coord_module.UpdateFailed = MockUpdateFailed
+coord_module.UpdateFailedUnreachable = MockUpdateFailed
 
 entity_module: Any = sys.modules["homeassistant.helpers.entity"]
 entity_module.Entity = MockEntity
