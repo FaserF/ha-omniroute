@@ -42,7 +42,7 @@ async def test_sensor_setup_entry(hass, mock_config_entry):
     await async_setup_entry(hass, mock_config_entry, mock_add)
     assert mock_add.called
     sensors = mock_add.call_args[0][0]
-    assert len(sensors) == len(SENSOR_DESCRIPTIONS) + 2
+    assert len(sensors) == len(SENSOR_DESCRIPTIONS) + 3
 
 
 def test_automation_suggestions_sensor(mock_config_entry):

@@ -105,6 +105,9 @@
       },
       "home_briefing": {
         "name": "Home Briefing"
+      },
+      "context_phase": {
+        "name": "Home Context Phase"
       }
     },
     "binary_sensor": {
