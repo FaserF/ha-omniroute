@@ -260,6 +260,54 @@ mock_submodule("homeassistant.helpers.config_validation")
 mock_submodule("homeassistant.helpers.template")
 mock_submodule("homeassistant.helpers.selector")
 mock_submodule("homeassistant.helpers.llm")
+mock_submodule("homeassistant.helpers.storage")
+mock_submodule("homeassistant.helpers.restore_entity")
+mock_submodule("homeassistant.components.http")
+mock_submodule("faserf_ha_templates")
+mock_submodule("faserf_ha_templates.panel_loader")
+mock_submodule("faserf_ha_templates.config_flow_base")
+sys.modules[
+    "faserf_ha_templates.panel_loader"
+].async_setup_ha_panel_frontend = AsyncMock(return_value=lambda: None)
+
+
+class MockStore:
+    """Lightweight Store mock for unit tests."""
+
+    def __class_getitem__(cls, _):
+        return cls
+
+    def __init__(self, hass: Any, version: int, key: str) -> None:
+        self.hass = hass
+        self.version = version
+        self.key = key
+        self._data: Any = None
+
+    async def async_load(self) -> Any:
+        return self._data
+
+    async def async_save(self, data: Any) -> None:
+        self._data = data
+
+
+class MockRestoreEntity:
+    """Lightweight RestoreEntity mixin mock for unit tests."""
+
+    async def async_get_last_state(self) -> Any:
+        return None
+
+
+class MockHomeAssistantView:
+    """Lightweight HomeAssistantView mock for unit tests."""
+
+    url: str = ""
+    name: str = ""
+    requires_auth: bool = True
+
+
+sys.modules["homeassistant.helpers.storage"].Store = MockStore
+sys.modules["homeassistant.helpers.restore_entity"].RestoreEntity = MockRestoreEntity
+sys.modules["homeassistant.components.http"].HomeAssistantView = MockHomeAssistantView
 mock_submodule("homeassistant.components.sensor")
 mock_submodule("homeassistant.components.binary_sensor")
 mock_submodule("homeassistant.components.button")
@@ -323,6 +371,7 @@ coord_module: Any = sys.modules["homeassistant.helpers.update_coordinator"]
 coord_module.DataUpdateCoordinator = MockDataUpdateCoordinator
 coord_module.CoordinatorEntity = MockCoordinatorEntity
 coord_module.UpdateFailed = MockUpdateFailed
+coord_module.UpdateFailedUnreachable = MockUpdateFailed
 
 entity_module: Any = sys.modules["homeassistant.helpers.entity"]
 entity_module.Entity = MockEntity

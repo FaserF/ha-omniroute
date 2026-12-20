@@ -9,20 +9,23 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import aiohttp_client
 
+from .briefing import HomeBriefingManager, OmniRouteBriefingTouchView
 from .client import OmniRouteClient
 from .const import (
     CONF_API_KEY,
     CONF_API_URL,
+    DATA_BRIEFING_MANAGER,
     DATA_CLIENT,
     DATA_COORDINATOR,
     DOMAIN,
+    EVENT_UI_OPENED,
     LOGGER,
     PLATFORMS,
 )
 from .coordinator import OmniRouteDataUpdateCoordinator
+from .frontend import async_setup_frontend
 from .helpers import set_integration_version
 from .services import async_setup_services, async_unload_services
-from .frontend import async_setup_frontend
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -63,13 +66,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         client,
         update_interval=timedelta(seconds=scan_interval_sec),
     )
+    briefing_manager = HomeBriefingManager(hass, entry.entry_id)
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         DATA_CLIENT: client,
         DATA_COORDINATOR: coordinator,
+        DATA_BRIEFING_MANAGER: briefing_manager,
         "client": client,
         "coordinator": coordinator,
     }
+
+    if (
+        not hass.data[DOMAIN].get("_briefing_http_registered")
+        and hasattr(hass, "http")
+        and hass.http is not None
+    ):
+        hass.http.register_view(OmniRouteBriefingTouchView)
+        hass.data[DOMAIN]["_briefing_http_registered"] = True
+
+    async def _on_ui_opened(event: Any) -> None:
+        await briefing_manager.async_maybe_refresh_on_ui_open()
+
+    entry.async_on_unload(hass.bus.async_listen(EVENT_UI_OPENED, _on_ui_opened))
 
     async_setup_services(hass)
 
@@ -81,8 +99,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         f"{DOMAIN}_first_refresh_{entry.entry_id}",
     )
 
-    show_sidebar = bool(entry.options.get('show_in_sidebar', False))
-    entry.async_on_unload(await async_setup_frontend(hass, show_in_sidebar=show_sidebar))
+    show_sidebar = bool(entry.options.get("show_in_sidebar", False))
+    entry.async_on_unload(
+        await async_setup_frontend(hass, show_in_sidebar=show_sidebar)
+    )
     return True
 
 

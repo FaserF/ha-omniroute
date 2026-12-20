@@ -164,7 +164,49 @@ SERVICE_ANALYZE_CAMERA: Final = "analyze_camera"
 SERVICE_GENERATE_EMBEDDING: Final = "generate_embedding"
 SERVICE_FLUSH_CACHE: Final = "flush_cache"
 SERVICE_SUGGEST_AUTOMATIONS: Final = "suggest_automations"
+SERVICE_GENERATE_HOME_BRIEFING: Final = "generate_home_briefing"
 DATA_SUGGESTIONS_SENSOR: Final = "suggestions_sensor"
+DATA_BRIEFING_SENSOR: Final = "briefing_sensor"
+DATA_BRIEFING_MANAGER: Final = "briefing_manager"
+EVENT_UI_OPENED: Final = "omniroute_ui_opened"
+
+# Home Briefing & Smart Habit Learning options (freely configurable in Options Flow)
+CONF_BRIEFING_ENABLED: Final = "briefing_enabled"
+CONF_BRIEFING_MODE: Final = "briefing_mode"
+CONF_BRIEFING_COOLDOWN_MINUTES: Final = "briefing_cooldown_minutes"
+CONF_BRIEFING_MODEL: Final = "briefing_model"
+CONF_BRIEFING_LANGUAGE: Final = "briefing_language"
+CONF_BRIEFING_MAX_ENTITIES: Final = "briefing_max_entities"
+CONF_BRIEFING_CUSTOM_FOCUS: Final = "briefing_custom_focus"
+CONF_BRIEFING_HABIT_LEARNING: Final = "briefing_habit_learning"
+CONF_BRIEFING_INCLUDE_DOMAINS: Final = "briefing_include_domains"
+
+DEFAULT_BRIEFING_ENABLED: Final = True
+DEFAULT_BRIEFING_MODE: Final = "both"
+DEFAULT_BRIEFING_COOLDOWN_MINUTES: Final = 30
+DEFAULT_BRIEFING_MODEL: Final = "auto/fast"
+DEFAULT_BRIEFING_LANGUAGE: Final = "auto"
+DEFAULT_BRIEFING_MAX_ENTITIES: Final = 40
+DEFAULT_BRIEFING_CUSTOM_FOCUS: Final = ""
+DEFAULT_BRIEFING_HABIT_LEARNING: Final = True
+DEFAULT_BRIEFING_INCLUDE_DOMAINS: Final[list[str]] = [
+    "weather",
+    "sun",
+    "light",
+    "cover",
+    "climate",
+    "person",
+    "media_player",
+    "vacuum",
+    "binary_sensor",
+    "sensor",
+]
+BRIEFING_MODES: Final[list[str]] = [
+    "manual",
+    "ui_open_cooldown",
+    "smart_habit",
+    "both",
+]
 
 
 # Max tool calling iterations in conversation agent

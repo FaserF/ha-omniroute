@@ -60,7 +60,16 @@
           "decisions_api_enabled": "OpenRouter Decisions API automatisch nutzen",
           "decisions_api_url": "Decisions API URL (optional)",
           "decisions_api_key": "Decisions API Key (optional)",
-          "llm_hass_api": "Reaktive KI- / MCP-Tools (für CHAT-Anfragen)"
+          "llm_hass_api": "Reaktive KI- / MCP-Tools (für CHAT-Anfragen)",
+          "briefing_enabled": "Smart Home Briefing aktivieren",
+          "briefing_mode": "Home-Briefing Aktualisierungsmodus",
+          "briefing_cooldown_minutes": "Briefing Abklingzeit (Minuten)",
+          "briefing_model": "Home-Briefing Modell / Kaskade",
+          "briefing_language": "Home-Briefing Sprache",
+          "briefing_max_entities": "Max. Kontext-Entitäten",
+          "briefing_include_domains": "Einbezogene Domains im Briefing",
+          "briefing_custom_focus": "Eigene Fokus-Anweisungen",
+          "briefing_habit_learning": "Lokales Gewohnheits-Lernen aktivieren"
         }
       }
     }
@@ -93,6 +102,9 @@
       },
       "automation_suggestions": {
         "name": "KI-Automatisierungsvorschläge"
+      },
+      "home_briefing": {
+        "name": "Home Briefing"
       }
     },
     "binary_sensor": {
@@ -124,6 +136,9 @@
       },
       "flush_cache": {
         "name": "Cache leeren"
+      },
+      "generate_home_briefing": {
+        "name": "Home Briefing aktualisieren"
       }
     },
     "select": {
@@ -221,6 +236,32 @@
     "refresh_models": {
       "name": "Modelle neu laden",
       "description": "Aktualisiert die verfügbaren Modelle und Kaskaden vom Gateway."
+    },
+    "generate_home_briefing": {
+      "name": "Home Briefing generieren",
+      "description": "Erstellt ein intelligentes Home Briefing mit Zusammenfassung, Priorität, Aktionsvorschlägen und Anomalien aus Live-Zuständen und gelernten Gewohnheiten.",
+      "fields": {
+        "model": {
+          "name": "Modell",
+          "description": "Überschreibt das konfigurierte Briefing-Modell oder die Kaskade."
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "Ausgabesprache (z. B. de, en)."
+        },
+        "custom_focus": {
+          "name": "Eigener Fokus",
+          "description": "Optionale zusätzliche Anweisungen für das Briefing."
+        },
+        "force": {
+          "name": "Erzwingen",
+          "description": "Ignoriert den Kontext-Hash-Cache und erzwingt einen neuen KI-Aufruf."
+        },
+        "max_entities": {
+          "name": "Max. Entitäten",
+          "description": "Maximale Anzahl Live-Entitäten im Kontext-Snapshot."
+        }
+      }
     }
   }
 }

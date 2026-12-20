@@ -10,7 +10,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 try:
-    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable  # type: ignore[attr-defined]
 except ImportError:
     UpdateFailedUnreachable = UpdateFailed  # type: ignore[misc,assignment]
 
@@ -110,7 +110,9 @@ class OmniRouteDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except InvalidAuth as err:
             raise ConfigEntryAuthFailed(f"Invalid authentication token: {err}") from err
         except (CannotConnect, OmniRouteError) as err:
-            raise UpdateFailedUnreachable(f"Error communicating with OmniRoute: {err}") from err
+            raise UpdateFailedUnreachable(
+                f"Error communicating with OmniRoute: {err}"
+            ) from err
         except Exception as err:
             raise UpdateFailed(
                 f"Unexpected error updating OmniRoute data: {err}"

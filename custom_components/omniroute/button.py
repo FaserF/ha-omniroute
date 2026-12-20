@@ -35,6 +35,7 @@ async def async_setup_entry(
     entities: list[ButtonEntity] = [
         OmniRouteRefreshButton(coordinator, client, entry),
         OmniRouteFlushCacheButton(coordinator, client, entry),
+        OmniRouteGenerateBriefingButton(coordinator, client, entry),
     ]
 
     async_add_entities(entities)
@@ -119,3 +120,33 @@ class OmniRouteFlushCacheButton(OmniRouteButton):
         _LOGGER.info("Flushing OmniRoute caches for %s", self.entry.entry_id)
         await self.client.async_flush_cache()
         await self.coordinator.async_refresh()
+
+
+class OmniRouteGenerateBriefingButton(OmniRouteButton):
+    """Button to generate an on-demand AI Home Briefing."""
+
+    def __init__(
+        self,
+        coordinator: OmniRouteDataUpdateCoordinator,
+        client: OmniRouteClient,
+        entry: ConfigEntry,
+    ) -> None:
+        """Initialize Home Briefing refresh button."""
+        super().__init__(
+            coordinator,
+            client,
+            entry,
+            ButtonEntityDescription(
+                key="generate_home_briefing",
+                name="Refresh Home Briefing",
+                translation_key="generate_home_briefing",
+                icon="mdi:sparkles",
+            ),
+        )
+
+    async def async_press(self) -> None:
+        """Generate a fresh Home Briefing via OmniRoute."""
+        from .briefing import async_generate_home_briefing
+
+        _LOGGER.info("Refreshing OmniRoute Home Briefing for %s", self.entry.entry_id)
+        await async_generate_home_briefing(self.hass, self.entry.entry_id, force=True)

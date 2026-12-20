@@ -60,7 +60,16 @@
           "decisions_api_enabled": "Auto-Use OpenRouter Decisions API",
           "decisions_api_url": "Decisions API URL (optional)",
           "decisions_api_key": "Decisions API Key (optional)",
-          "llm_hass_api": "Reactive AI / MCP Tools (for CHAT turns)"
+          "llm_hass_api": "Reactive AI / MCP Tools (for CHAT turns)",
+          "briefing_enabled": "Enable Smart Home Briefing",
+          "briefing_mode": "Home Briefing Refresh Mode",
+          "briefing_cooldown_minutes": "Briefing Cooldown (minutes)",
+          "briefing_model": "Home Briefing Model / Cascade",
+          "briefing_language": "Home Briefing Language",
+          "briefing_max_entities": "Max Context Entities",
+          "briefing_include_domains": "Domains Included in Briefing Context",
+          "briefing_custom_focus": "Briefing Custom Focus Instructions",
+          "briefing_habit_learning": "Enable Local Habit Learning"
         }
       }
     }
@@ -93,6 +102,9 @@
       },
       "automation_suggestions": {
         "name": "AI Automation Suggestions"
+      },
+      "home_briefing": {
+        "name": "Home Briefing"
       }
     },
     "binary_sensor": {
@@ -124,6 +136,9 @@
       },
       "flush_cache": {
         "name": "Flush Cache"
+      },
+      "generate_home_briefing": {
+        "name": "Refresh Home Briefing"
       }
     },
     "select": {
@@ -221,6 +236,32 @@
     "refresh_models": {
       "name": "Reload Models",
       "description": "Force an immediate refresh of available models and cascades from the gateway."
+    },
+    "generate_home_briefing": {
+      "name": "Generate Home Briefing",
+      "description": "Generate a smart Home Briefing with summary, priority, suggested actions, and anomalies from live HA state and learned usage habits.",
+      "fields": {
+        "model": {
+          "name": "Model",
+          "description": "Override the configured briefing model or cascade alias."
+        },
+        "language": {
+          "name": "Language",
+          "description": "Output language code (e.g. de, en)."
+        },
+        "custom_focus": {
+          "name": "Custom Focus",
+          "description": "Optional extra instructions for the briefing."
+        },
+        "force": {
+          "name": "Force Refresh",
+          "description": "Ignore context-hash cache and force a fresh LLM call."
+        },
+        "max_entities": {
+          "name": "Max Entities",
+          "description": "Maximum live entities included in context snapshot."
+        }
+      }
     }
   }
 }

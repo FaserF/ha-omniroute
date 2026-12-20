@@ -14,6 +14,7 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import HomeAssistantError
 
+from .briefing import async_generate_home_briefing
 from .client import OmniRouteClient
 from .const import (
     DATA_CLIENT,
@@ -24,6 +25,7 @@ from .const import (
     SERVICE_EXECUTE_AI_TASK,
     SERVICE_FLUSH_CACHE,
     SERVICE_GENERATE_EMBEDDING,
+    SERVICE_GENERATE_HOME_BRIEFING,
     SERVICE_GENERATE_IMAGE,
     SERVICE_REFRESH_MODELS,
     SERVICE_SUGGEST_AUTOMATIONS,
@@ -82,6 +84,18 @@ SUGGEST_AUTOMATIONS_SCHEMA = vol.Schema(
         vol.Optional("custom_prompt"): cv.string,
         vol.Optional("model", default="coding-cascade"): cv.string,
         vol.Optional("send_notification", default=True): cv.boolean,
+    }
+)
+
+GENERATE_HOME_BRIEFING_SCHEMA = vol.Schema(
+    {
+        vol.Optional("model"): cv.string,
+        vol.Optional("language"): cv.string,
+        vol.Optional("custom_focus"): cv.string,
+        vol.Optional("force", default=False): cv.boolean,
+        vol.Optional("max_entities"): vol.All(
+            vol.Coerce(int), vol.Range(min=10, max=120)
+        ),
     }
 )
 
@@ -418,12 +432,32 @@ def async_setup_services(hass: HomeAssistant) -> None:
             schema=FLUSH_CACHE_SCHEMA,
         )
 
+    async def _handle_generate_home_briefing(call: ServiceCall) -> ServiceResponse:
+        """Generate or return cached AI Home Briefing with actions and anomalies."""
+        return await async_generate_home_briefing(
+            hass,
+            model=call.data.get("model"),
+            language=call.data.get("language"),
+            custom_focus=call.data.get("custom_focus"),
+            force=bool(call.data.get("force", False)),
+            max_entities=call.data.get("max_entities"),
+        )
+
     if hass.services.has_service(DOMAIN, SERVICE_SUGGEST_AUTOMATIONS) is not True:
         hass.services.async_register(
             DOMAIN,
             SERVICE_SUGGEST_AUTOMATIONS,
             _handle_suggest_automations,
             schema=SUGGEST_AUTOMATIONS_SCHEMA,
+            supports_response=SupportsResponse.OPTIONAL,
+        )
+
+    if hass.services.has_service(DOMAIN, SERVICE_GENERATE_HOME_BRIEFING) is not True:
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_GENERATE_HOME_BRIEFING,
+            _handle_generate_home_briefing,
+            schema=GENERATE_HOME_BRIEFING_SCHEMA,
             supports_response=SupportsResponse.OPTIONAL,
         )
 
@@ -438,6 +472,7 @@ def async_unload_services(hass: HomeAssistant) -> None:
         SERVICE_GENERATE_EMBEDDING,
         SERVICE_FLUSH_CACHE,
         SERVICE_SUGGEST_AUTOMATIONS,
+        SERVICE_GENERATE_HOME_BRIEFING,
     ]:
         if hass.services.has_service(DOMAIN, service):
             hass.services.async_remove(DOMAIN, service)
