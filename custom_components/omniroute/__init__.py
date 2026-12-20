@@ -76,7 +76,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "coordinator": coordinator,
     }
 
-    if not hass.data[DOMAIN].get("_briefing_http_registered") and hasattr(hass, "http") and hass.http is not None:
+    if (
+        not hass.data[DOMAIN].get("_briefing_http_registered")
+        and hasattr(hass, "http")
+        and hass.http is not None
+    ):
         hass.http.register_view(OmniRouteBriefingTouchView)
         hass.data[DOMAIN]["_briefing_http_registered"] = True
 
@@ -95,8 +99,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         f"{DOMAIN}_first_refresh_{entry.entry_id}",
     )
 
-    show_sidebar = bool(entry.options.get('show_in_sidebar', False))
-    entry.async_on_unload(await async_setup_frontend(hass, show_in_sidebar=show_sidebar))
+    show_sidebar = bool(entry.options.get("show_in_sidebar", False))
+    entry.async_on_unload(
+        await async_setup_frontend(hass, show_in_sidebar=show_sidebar)
+    )
     return True
 
 

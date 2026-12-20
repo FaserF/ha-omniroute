@@ -93,7 +93,9 @@ GENERATE_HOME_BRIEFING_SCHEMA = vol.Schema(
         vol.Optional("language"): cv.string,
         vol.Optional("custom_focus"): cv.string,
         vol.Optional("force", default=False): cv.boolean,
-        vol.Optional("max_entities"): vol.All(vol.Coerce(int), vol.Range(min=10, max=120)),
+        vol.Optional("max_entities"): vol.All(
+            vol.Coerce(int), vol.Range(min=10, max=120)
+        ),
     }
 )
 

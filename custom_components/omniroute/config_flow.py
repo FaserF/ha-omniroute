@@ -510,8 +510,7 @@ class OmniRouteOptionsFlow(BaseOptionsFlow):
                     ),
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
-                        options=models
-                        or [DEFAULT_BRIEFING_MODEL],
+                        options=models or [DEFAULT_BRIEFING_MODEL],
                         custom_value=True,
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
@@ -524,7 +523,9 @@ class OmniRouteOptionsFlow(BaseOptionsFlow):
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[
-                            selector.SelectOptionDict(value="auto", label="Auto (HA language)"),
+                            selector.SelectOptionDict(
+                                value="auto", label="Auto (HA language)"
+                            ),
                             selector.SelectOptionDict(value="de", label="Deutsch (de)"),
                             selector.SelectOptionDict(value="en", label="English (en)"),
                         ],

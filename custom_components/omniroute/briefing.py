@@ -16,13 +16,15 @@ from homeassistant.helpers.storage import Store
 
 try:
     from homeassistant.components.http import HomeAssistantView
-except (ImportError, AttributeError):  # pragma: no cover - lightweight test mocks
+except ImportError, AttributeError:  # pragma: no cover - lightweight test mocks
+
     class HomeAssistantView:  # type: ignore[no-redef]
         """Fallback base class when homeassistant.components.http is mocked."""
 
         url: str = ""
         name: str = ""
         requires_auth: bool = True
+
 
 from .client import OmniRouteClient
 from .const import (
@@ -152,11 +154,14 @@ def collect_home_context(
                     {"entity_id": eid, "name": name, "device_class": dc}
                 )
                 processed += 1
-        elif dom == "sensor" and len(context["key_sensors"]) < max(5, max_entities // 2):
+        elif dom == "sensor" and len(context["key_sensors"]) < max(
+            5, max_entities // 2
+        ):
             dc = str(attrs.get("device_class") or "")
             unit = attrs.get("unit_of_measurement")
             if dc in ("power", "energy", "battery") or any(
-                k in eid for k in ("departure", "washing_machine", "abholung", "coal_lighter")
+                k in eid
+                for k in ("departure", "washing_machine", "abholung", "coal_lighter")
             ):
                 context["key_sensors"][eid] = f"{st} {unit}".strip() if unit else st
                 processed += 1
@@ -184,7 +189,11 @@ def build_briefing_messages(
 ) -> list[dict[str, str]]:
     """Build system + user messages requesting a strict JSON smart briefing."""
     lang_label = "German (de)" if language == "de" else f"language '{language}'"
-    focus_line = f"\nUser focus instructions: {custom_focus.strip()}" if custom_focus.strip() else ""
+    focus_line = (
+        f"\nUser focus instructions: {custom_focus.strip()}"
+        if custom_focus.strip()
+        else ""
+    )
     habit_line = ""
     if habits:
         top_hours = habits.get("top_hours") or []
@@ -222,7 +231,7 @@ def parse_briefing_response(raw_text: str) -> dict[str, Any]:
         data = json.loads(cleaned)
         if isinstance(data, dict):
             parsed = data
-    except (json.JSONDecodeError, TypeError):
+    except json.JSONDecodeError, TypeError:
         # Extract JSON object if wrapped in stray text
         match = re.search(r"\{.*\}", cleaned, re.DOTALL)
         if match:
@@ -230,7 +239,7 @@ def parse_briefing_response(raw_text: str) -> dict[str, Any]:
                 data = json.loads(match.group(0))
                 if isinstance(data, dict):
                     parsed = data
-            except (json.JSONDecodeError, TypeError):
+            except json.JSONDecodeError, TypeError:
                 parsed = {}
 
     priority = str(parsed.get("priority") or "info").lower()
@@ -320,12 +329,16 @@ class HomeBriefingManager:
         avg = sum(int(v) for v in opens.values()) / max(1, len(opens))
         return count >= avg
 
-    def is_cooldown_expired(self, cooldown_minutes: int, *, now: datetime | None = None) -> bool:
+    def is_cooldown_expired(
+        self, cooldown_minutes: int, *, now: datetime | None = None
+    ) -> bool:
         """Check whether enough time has elapsed since the last generated briefing."""
         if self.last_generated_at is None:
             return True
         ts = now or datetime.now(UTC)
-        return (ts - self.last_generated_at) >= timedelta(minutes=max(1, cooldown_minutes))
+        return (ts - self.last_generated_at) >= timedelta(
+            minutes=max(1, cooldown_minutes)
+        )
 
     async def async_maybe_refresh_on_ui_open(
         self, *, now: datetime | None = None
@@ -336,8 +349,12 @@ class HomeBriefingManager:
             return None
 
         mode = str(opts.get(CONF_BRIEFING_MODE, DEFAULT_BRIEFING_MODE))
-        habit_on = bool(opts.get(CONF_BRIEFING_HABIT_LEARNING, DEFAULT_BRIEFING_HABIT_LEARNING))
-        cooldown = int(opts.get(CONF_BRIEFING_COOLDOWN_MINUTES, DEFAULT_BRIEFING_COOLDOWN_MINUTES))
+        habit_on = bool(
+            opts.get(CONF_BRIEFING_HABIT_LEARNING, DEFAULT_BRIEFING_HABIT_LEARNING)
+        )
+        cooldown = int(
+            opts.get(CONF_BRIEFING_COOLDOWN_MINUTES, DEFAULT_BRIEFING_COOLDOWN_MINUTES)
+        )
 
         if habit_on:
             await self.async_record_open(now=now)
@@ -379,17 +396,33 @@ async def async_generate_home_briefing(
 
     opts = _get_entry_options(hass, entry_id)
     eff_model = model or str(opts.get(CONF_BRIEFING_MODEL, DEFAULT_BRIEFING_MODEL))
-    eff_lang = _resolve_language(hass, language or str(opts.get(CONF_BRIEFING_LANGUAGE, DEFAULT_BRIEFING_LANGUAGE)))
-    eff_focus = custom_focus if custom_focus is not None else str(opts.get(CONF_BRIEFING_CUSTOM_FOCUS, DEFAULT_BRIEFING_CUSTOM_FOCUS))
-    eff_max = int(max_entities or opts.get(CONF_BRIEFING_MAX_ENTITIES, DEFAULT_BRIEFING_MAX_ENTITIES))
-    eff_domains = opts.get(CONF_BRIEFING_INCLUDE_DOMAINS) or DEFAULT_BRIEFING_INCLUDE_DOMAINS
-    habit_on = bool(opts.get(CONF_BRIEFING_HABIT_LEARNING, DEFAULT_BRIEFING_HABIT_LEARNING))
+    eff_lang = _resolve_language(
+        hass,
+        language or str(opts.get(CONF_BRIEFING_LANGUAGE, DEFAULT_BRIEFING_LANGUAGE)),
+    )
+    eff_focus = (
+        custom_focus
+        if custom_focus is not None
+        else str(opts.get(CONF_BRIEFING_CUSTOM_FOCUS, DEFAULT_BRIEFING_CUSTOM_FOCUS))
+    )
+    eff_max = int(
+        max_entities
+        or opts.get(CONF_BRIEFING_MAX_ENTITIES, DEFAULT_BRIEFING_MAX_ENTITIES)
+    )
+    eff_domains = (
+        opts.get(CONF_BRIEFING_INCLUDE_DOMAINS) or DEFAULT_BRIEFING_INCLUDE_DOMAINS
+    )
+    habit_on = bool(
+        opts.get(CONF_BRIEFING_HABIT_LEARNING, DEFAULT_BRIEFING_HABIT_LEARNING)
+    )
 
     manager: HomeBriefingManager | None = data.get(DATA_BRIEFING_MANAGER)
     if manager is not None:
         await manager.async_load()
 
-    context = collect_home_context(hass, domains=list(eff_domains), max_entities=eff_max)
+    context = collect_home_context(
+        hass, domains=list(eff_domains), max_entities=eff_max
+    )
     ctx_hash = compute_context_hash(context)
 
     if (
@@ -420,7 +453,11 @@ async def async_generate_home_briefing(
     )
     choices = resp.get("choices") or []
     raw_content = ""
-    if choices and isinstance(choices[0], dict) and isinstance(choices[0].get("message"), dict):
+    if (
+        choices
+        and isinstance(choices[0], dict)
+        and isinstance(choices[0].get("message"), dict)
+    ):
         raw_content = str(choices[0]["message"].get("content") or "")
 
     ts = now or datetime.now(UTC)
@@ -473,7 +510,9 @@ class OmniRouteBriefingTouchView(HomeAssistantView):
             result = await manager.async_maybe_refresh_on_ui_open()
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Briefing UI-open refresh failed: %s", err)
-            return web.json_response({"triggered": False, "error": str(err)}, status=502)
+            return web.json_response(
+                {"triggered": False, "error": str(err)}, status=502
+            )
 
         return web.json_response(
             {
