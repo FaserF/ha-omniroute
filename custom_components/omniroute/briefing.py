@@ -114,7 +114,7 @@ def collect_home_context(
             context["offline_count"] += 1
             continue
 
-        attrs = state.attributes or {}
+        attrs: dict[str, Any] = dict(state.attributes or {})
         name = str(attrs.get("friendly_name") or eid)
 
         if dom == "weather" and context["weather"] is None:
