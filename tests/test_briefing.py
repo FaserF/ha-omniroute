@@ -31,7 +31,9 @@ from custom_components.omniroute.const import (
 from custom_components.omniroute.sensor import OmniRouteHomeBriefingSensor
 
 
-def _make_state(entity_id: str, state: str, attrs: dict | None = None) -> SimpleNamespace:
+def _make_state(
+    entity_id: str, state: str, attrs: dict | None = None
+) -> SimpleNamespace:
     return SimpleNamespace(entity_id=entity_id, state=state, attributes=attrs or {})
 
 
@@ -187,7 +189,15 @@ async def test_ui_open_respects_mode_cooldown_and_habit_learning() -> None:
     )
     client = MagicMock()
     client.async_chat_completion = AsyncMock(
-        return_value={"choices": [{"message": {"content": '{"headline":"OK","summary":"Test","priority":"ok"}'}}]}
+        return_value={
+            "choices": [
+                {
+                    "message": {
+                        "content": '{"headline":"OK","summary":"Test","priority":"ok"}'
+                    }
+                }
+            ]
+        }
     )
     manager = HomeBriefingManager(hass, "entry_1")
     manager._store = MagicMock()
@@ -221,12 +231,22 @@ async def test_refresh_button_forces_briefing() -> None:
     hass = _make_hass([_make_state("weather.home", "clear", {"temperature": 3})])
     client = MagicMock()
     client.async_chat_completion = AsyncMock(
-        return_value={"choices": [{"message": {"content": '{"headline":"Frisch","summary":"Neu","priority":"info"}'}}]}
+        return_value={
+            "choices": [
+                {
+                    "message": {
+                        "content": '{"headline":"Frisch","summary":"Neu","priority":"info"}'
+                    }
+                }
+            ]
+        }
     )
     hass.data[DOMAIN]["entry_1"] = {DATA_CLIENT: client}
     coordinator = MagicMock()
     coordinator.data = {"version": "1.0.3"}
-    btn = OmniRouteGenerateBriefingButton(coordinator, client, hass.config_entries.async_get_entry("entry_1"))
+    btn = OmniRouteGenerateBriefingButton(
+        coordinator, client, hass.config_entries.async_get_entry("entry_1")
+    )
     btn.hass = hass
     await btn.async_press()
     assert client.async_chat_completion.await_count == 1
