@@ -24,7 +24,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 | | | | |
 | :--- | :--- | :--- | :--- |
 | [📖 Docs](https://faserf.github.io/ha-omniroute/) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-omniroute/issues) |
-| [📦 All HA Projects](https://github.com/FaserF?tab=repositories) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
 <!-- readme:header-end -->
 
 <!-- readme:docs-start -->
@@ -32,7 +32,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 
 > Browse the interactive documentation UI at **[https://faserf.github.io/ha-omniroute/](https://faserf.github.io/ha-omniroute/)** — featuring full-text search, dark/light mode, configuration guides, and FAQ.
 
-[🛡️ Security](https://faserf.github.io/ha-omniroute/security/)
+[🛡️ Security](https://faserf.github.io/ha-omniroute/security/) · [📄 Home Briefing](https://faserf.github.io/ha-omniroute/home-briefing/)
 <!-- readme:docs-end -->
 
 <!-- readme:custom-start -->
@@ -117,39 +117,6 @@ Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamles
 ---
 
 <!-- ha-marketplace:exclude-start -->
-## 📦 Installation (Detailed)
-
-### Marketplace & HACS Setup
-
-This integration is fully compatible with the official **Home Assistant Marketplace (fka HACS)** (native in Home Assistant 2026.11+) and classic Home Assistant Marketplace (fka HACS) setups.
-
-> [!NOTE]
-> This integration is distributed as a custom integration repository. You can add it directly to Home Assistant using the one-click button above or manually following the steps below.
-
-#### Native Marketplace (Home Assistant 2026.11+)
-
-1. Click the **Open Home Assistant** button above, or navigate to **Marketplace** (or **Settings > Integrations > Marketplace**) in your Home Assistant sidebar.
-2. Open the overflow menu (`⋮` three dots) in the top-right corner and select **Custom repositories**.
-3. Enter `https://github.com/FaserF/ha-omniroute` (or `FaserF/ha-omniroute`) with category **Integration** and click **Add**.
-4. Search for **OmniRoute** in the Marketplace catalog.
-5. Click **Download** / **Install** and restart Home Assistant when prompted.
-
-#### Legacy Home Assistant Marketplace (fka HACS) Fallback (Older Home Assistant versions)
-
-1. Open **Home Assistant Marketplace (fka HACS)** in Home Assistant.
-2. Go to **Integrations**, click the three dots in the top right corner, and select **Custom repositories**.
-3. Add `https://github.com/FaserF/ha-omniroute` with category **Integration**.
-4. Search for **OmniRoute**, click **Download**, and restart Home Assistant.
-
-### Manual Installation
-
-1. Download the latest `omniroute.zip` release archive from the [Releases page](https://github.com/FaserF/ha-omniroute/releases).
-2. Extract the archive or copy the `custom_components/omniroute/` folder into your Home Assistant `<config_dir>/custom_components/omniroute/`.
-3. Restart Home Assistant.
-
----
-<!-- ha-marketplace:exclude-end -->
-
 ## ⚙️ Configuration
 
 1. In Home Assistant, go to **Settings > Devices & Services > Add Integration**.
@@ -306,7 +273,6 @@ ruff check --fix .
 mypy custom_components/omniroute tests
 pytest
 ```
-
 <!-- readme:custom-end -->
 
 <!-- readme:install-start -->
@@ -320,7 +286,7 @@ pytest
 3. Download the integration and restart Home Assistant.
 4. Add the integration via **Settings → Devices & Services → Add Integration** (`omniroute`).
 
-> 💡 **Browse all FaserF Home Assistant integrations & add-ons:** [https://github.com/FaserF?tab=repositories](https://github.com/FaserF?tab=repositories)
+> 💡 **Browse all FaserF Home Assistant integrations & add-ons:** [https://fabiseitz.de/ha](https://fabiseitz.de/ha)
 
 <!-- ha-marketplace:exclude-end -->
 <!-- readme:install-end -->
