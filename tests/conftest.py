@@ -263,6 +263,9 @@ mock_submodule("homeassistant.helpers.llm")
 mock_submodule("homeassistant.helpers.storage")
 mock_submodule("homeassistant.helpers.restore_entity")
 mock_submodule("homeassistant.components.http")
+mock_submodule("faserf_ha_templates")
+mock_submodule("faserf_ha_templates.panel_loader")
+mock_submodule("faserf_ha_templates.config_flow_base")
 
 
 class MockStore:
