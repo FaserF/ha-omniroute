@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import aiohttp_client, llm, selector
 
 from .client import CannotConnect, InvalidAuth, OmniRouteClient, OmniRouteError
-from .config_flow_base import BaseConfigFlow, BaseOptionsFlow
+from .config_flow_base import BaseConfigFlow, BaseOptionsFlow, build_password_selector, build_url_selector
 from .const import (
     CONF_AI_TASK_MAX_TOKENS,
     CONF_AI_TASK_MODEL,
@@ -88,8 +88,8 @@ from .const import (
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_API_URL, default=DEFAULT_API_URL): str,
-        vol.Optional(CONF_API_KEY): str,
+        vol.Required(CONF_API_URL, default=DEFAULT_API_URL): build_url_selector(),
+        vol.Optional(CONF_API_KEY): build_password_selector(),
     }
 )
 
