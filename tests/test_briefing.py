@@ -303,7 +303,9 @@ def test_collect_home_context_filters_hidden_and_group_members() -> None:
     assert light_ids == ["light.stehlampe", "light.bed"]
 
 
-def test_parse_briefing_response_dedupes_anomalies_and_strips_redundant_detail() -> None:
+def test_parse_briefing_response_dedupes_anomalies_and_strips_redundant_detail() -> (
+    None
+):
     raw = json.dumps(
         {
             "headline": "Quota alert",
