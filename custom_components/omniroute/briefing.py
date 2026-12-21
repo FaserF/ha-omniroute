@@ -120,9 +120,7 @@ def _collect_group_members(all_states: list[Any]) -> dict[str, set[str]]:
     return groups
 
 
-def _hidden_group_members(
-    all_states: list[Any], ent_reg: Any | None
-) -> set[str]:
+def _hidden_group_members(all_states: list[Any], ent_reg: Any | None) -> set[str]:
     """Return member entity_ids that should be suppressed in favor of a visible parent group."""
     suppressed: set[str] = set()
     groups = _collect_group_members(all_states)
@@ -354,7 +352,9 @@ def _sanitize_anomalies(
         norm_title = _normalize_text(title)
         norm_detail = _normalize_text(entry.get("detail"))
         if norm_detail == norm_title or (
-            norm_title and norm_detail.startswith(norm_title) and len(norm_detail) - len(norm_title) < 12
+            norm_title
+            and norm_detail.startswith(norm_title)
+            and len(norm_detail) - len(norm_title) < 12
         ):
             entry["detail"] = ""
         cleaned.append(entry)
