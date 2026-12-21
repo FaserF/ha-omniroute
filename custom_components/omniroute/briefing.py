@@ -222,7 +222,16 @@ def collect_home_context(
             unit = attrs.get("unit_of_measurement")
             if dc in ("power", "energy", "battery") or any(
                 k in eid
-                for k in ("departure", "washing_machine", "abholung", "coal_lighter")
+                for k in (
+                    "departure",
+                    "leave_now_alarm",
+                    "precipitation_probability",
+                    "warning_level",
+                    "shellypro3em",
+                    "washing_machine",
+                    "abholung",
+                    "coal_lighter",
+                )
             ):
                 context["key_sensors"][eid] = f"{st} {unit}".strip() if unit else st
                 processed += 1
@@ -275,7 +284,9 @@ def build_briefing_messages(
         '- "suggested_actions": list (max 4) of {"title", "entity_id", "action", "reason"}\n'
         '- "anomalies": list (max 4) of {"title", "entity_id", "severity", "detail"}\n'
         "Never invent entity IDs not present in the context JSON. "
-        "Never repeat 'title' verbatim in 'detail' or 'reason'; leave 'detail' empty if it adds no extra information."
+        "Include concrete values (minutes, °C, %, Watts) in 'summary', 'reason', and 'detail' whenever available in context. "
+        "Never repeat 'title' verbatim in 'detail' or 'reason'; leave 'detail' empty if it adds no extra information. "
+        "Never use the same generic phrase (e.g. 'Es ist dunkel.') as 'reason' for multiple actions."
         f"{focus_line}{habit_line}"
     )
     user_prompt = json.dumps(context, ensure_ascii=False, default=str)
@@ -340,7 +351,11 @@ def _sanitize_anomalies(
         if dedup_key:
             seen_keys.add(dedup_key)
         entry = dict(item)
-        if _normalize_text(entry.get("detail")) == _normalize_text(title):
+        norm_title = _normalize_text(title)
+        norm_detail = _normalize_text(entry.get("detail"))
+        if norm_detail == norm_title or (
+            norm_title and norm_detail.startswith(norm_title) and len(norm_detail) - len(norm_title) < 12
+        ):
             entry["detail"] = ""
         cleaned.append(entry)
         if len(cleaned) >= 4:
