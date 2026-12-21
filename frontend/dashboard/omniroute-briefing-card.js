@@ -129,6 +129,14 @@ class OmniRouteBriefingCard extends HTMLElement {
       .replace(/"/g, "&quot;");
   }
 
+  _normText(val) {
+    return String(val ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/[\s.!?,:;]+$/g, "")
+      .trim();
+  }
+
   _render() {
     if (!this.shadowRoot || !this._config.entity) return;
     const stObj = this._hass?.states?.[this._config.entity];
@@ -329,7 +337,7 @@ class OmniRouteBriefingCard extends HTMLElement {
                      (a, i) => `
                    <button class="action-btn" data-idx="${i}">
                      <strong>${this._esc(a.title || a.entity_id)}</strong>
-                     ${a.reason ? `<span>${this._esc(a.reason)}</span>` : ""}
+                     ${a.reason && this._normText(a.reason) !== this._normText(a.title || a.entity_id) ? `<span>${this._esc(a.reason)}</span>` : ""}
                    </button>`
                    )
                    .join("")}
@@ -344,7 +352,7 @@ class OmniRouteBriefingCard extends HTMLElement {
                    (an) => `
                  <div class="anomaly ${an.severity === "critical" ? "critical" : ""}">
                    <strong>${this._esc(an.title)}</strong>
-                   ${an.detail ? `<span>${this._esc(an.detail)}</span>` : ""}
+                   ${an.detail && this._normText(an.detail) !== this._normText(an.title) ? `<span>${this._esc(an.detail)}</span>` : ""}
                  </div>`
                  )
                  .join("")}`

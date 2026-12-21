@@ -39,6 +39,22 @@ def _parse_temperature(raw: Any) -> float | None:
         return None
 
 
+def _is_entity_visible(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return False when entity is hidden or disabled in the Entity Registry."""
+    data = getattr(hass, "data", None)
+    if not isinstance(data, dict):
+        return True
+    ent_reg = data.get("entity_registry")
+    if ent_reg is None or not callable(getattr(ent_reg, "async_get", None)):
+        return True
+    entry = ent_reg.async_get(entity_id)
+    if entry is None:
+        return True
+    return not (
+        getattr(entry, "hidden_by", None) or getattr(entry, "disabled_by", None)
+    )
+
+
 def compute_context_phase(
     hass: HomeAssistant,
     *,
@@ -70,6 +86,8 @@ def compute_context_phase(
 
     for state in hass.states.async_all():
         eid = state.entity_id
+        if not _is_entity_visible(hass, eid):
+            continue
         dom = eid.split(".", 1)[0]
         st = str(state.state)
         st_low = st.lower()

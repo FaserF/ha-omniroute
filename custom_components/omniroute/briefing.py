@@ -78,6 +78,60 @@ def _resolve_language(hass: HomeAssistant, configured: str) -> str:
     return str(ha_lang).split("-")[0].lower()
 
 
+def _normalize_text(val: Any) -> str:
+    """Normalize text for duplicate suppression (case/punctuation-insensitive)."""
+    return re.sub(r"[\s.!?,:;]+$", "", str(val or "").strip().lower()).strip()
+
+
+def _get_entity_registry(hass: HomeAssistant) -> Any | None:
+    """Return HA EntityRegistry if initialized without mutating lightweight mocks."""
+    data = getattr(hass, "data", None)
+    if not isinstance(data, dict):
+        return None
+    reg = data.get("entity_registry")
+    if reg is not None and callable(getattr(reg, "async_get", None)):
+        return reg
+    return None
+
+
+def _is_entity_visible(ent_reg: Any | None, entity_id: str) -> bool:
+    """Return False when entity is hidden or disabled in the Entity Registry."""
+    if ent_reg is None:
+        return True
+    entry = ent_reg.async_get(entity_id)
+    if entry is None:
+        return True
+    return not (
+        getattr(entry, "hidden_by", None) or getattr(entry, "disabled_by", None)
+    )
+
+
+def _collect_group_members(all_states: list[Any]) -> dict[str, set[str]]:
+    """Map light/switch group entity_ids to their member entity_ids."""
+    groups: dict[str, set[str]] = {}
+    for state in all_states:
+        eid = getattr(state, "entity_id", "")
+        attrs = getattr(state, "attributes", None) or {}
+        members = attrs.get("entity_id")
+        if isinstance(members, (list, tuple, set)) and members:
+            member_ids = {str(m) for m in members if isinstance(m, str)}
+            if member_ids:
+                groups[eid] = member_ids
+    return groups
+
+
+def _hidden_group_members(
+    all_states: list[Any], ent_reg: Any | None
+) -> set[str]:
+    """Return member entity_ids that should be suppressed in favor of a visible parent group."""
+    suppressed: set[str] = set()
+    groups = _collect_group_members(all_states)
+    for group_eid, members in groups.items():
+        if _is_entity_visible(ent_reg, group_eid):
+            suppressed.update(members)
+    return suppressed
+
+
 def collect_home_context(
     hass: HomeAssistant,
     *,
@@ -86,6 +140,9 @@ def collect_home_context(
 ) -> dict[str, Any]:
     """Build a compact, live-only Home Assistant context snapshot."""
     allowed_domains = set(domains or DEFAULT_BRIEFING_INCLUDE_DOMAINS)
+    ent_reg = _get_entity_registry(hass)
+    all_states = list(hass.states.async_all())
+    suppressed_members = _hidden_group_members(all_states, ent_reg)
     now = datetime.now(UTC)
     context: dict[str, Any] = {
         "timestamp_utc": now.strftime("%Y-%m-%dT%H:%MZ"),
@@ -104,10 +161,14 @@ def collect_home_context(
     }
 
     processed = 0
-    for state in hass.states.async_all():
+    for state in all_states:
         eid = state.entity_id
         dom = eid.split(".", 1)[0]
         if dom not in allowed_domains:
+            continue
+        if not _is_entity_visible(ent_reg, eid):
+            continue
+        if dom == "light" and eid in suppressed_members:
             continue
         st = str(state.state)
         if st.lower() in _NOISY_STATES:
@@ -213,7 +274,8 @@ def build_briefing_messages(
         '- "priority": one of "ok", "info", "warn", "critical"\n'
         '- "suggested_actions": list (max 4) of {"title", "entity_id", "action", "reason"}\n'
         '- "anomalies": list (max 4) of {"title", "entity_id", "severity", "detail"}\n'
-        "Never invent entity IDs not present in the context JSON."
+        "Never invent entity IDs not present in the context JSON. "
+        "Never repeat 'title' verbatim in 'detail' or 'reason'; leave 'detail' empty if it adds no extra information."
         f"{focus_line}{habit_line}"
     )
     user_prompt = json.dumps(context, ensure_ascii=False, default=str)
@@ -221,6 +283,69 @@ def build_briefing_messages(
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
     ]
+
+
+def _sanitize_actions(
+    raw_actions: Any,
+    *,
+    ent_reg: Any | None = None,
+    suppressed_members: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Filter hidden/disabled/child-group entities and deduplicate suggested actions."""
+    if not isinstance(raw_actions, list):
+        return []
+    suppressed = suppressed_members or set()
+    cleaned: list[dict[str, Any]] = []
+    seen_eids: set[str] = set()
+    for item in raw_actions:
+        if not isinstance(item, dict):
+            continue
+        eid = str(item.get("entity_id") or "").strip()
+        eid_key = eid.lower()
+        if eid and (not _is_entity_visible(ent_reg, eid) or eid in suppressed):
+            continue
+        if eid_key and eid_key in seen_eids:
+            continue
+        if eid_key:
+            seen_eids.add(eid_key)
+        entry = dict(item)
+        if _normalize_text(entry.get("reason")) == _normalize_text(entry.get("title")):
+            entry["reason"] = ""
+        cleaned.append(entry)
+        if len(cleaned) >= 4:
+            break
+    return cleaned
+
+
+def _sanitize_anomalies(
+    raw_anomalies: Any,
+    *,
+    ent_reg: Any | None = None,
+) -> list[dict[str, Any]]:
+    """Filter hidden/disabled entities, deduplicate, and strip redundant detail text."""
+    if not isinstance(raw_anomalies, list):
+        return []
+    cleaned: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    for item in raw_anomalies:
+        if not isinstance(item, dict):
+            continue
+        eid = str(item.get("entity_id") or "").strip()
+        if eid and not _is_entity_visible(ent_reg, eid):
+            continue
+        title = str(item.get("title") or "").strip()
+        dedup_key = eid.lower() or _normalize_text(title)
+        if dedup_key and dedup_key in seen_keys:
+            continue
+        if dedup_key:
+            seen_keys.add(dedup_key)
+        entry = dict(item)
+        if _normalize_text(entry.get("detail")) == _normalize_text(title):
+            entry["detail"] = ""
+        cleaned.append(entry)
+        if len(cleaned) >= 4:
+            break
+    return cleaned
 
 
 def parse_briefing_response(raw_text: str) -> dict[str, Any]:
@@ -253,14 +378,12 @@ def parse_briefing_response(raw_text: str) -> dict[str, Any]:
     if not summary:
         summary = cleaned[:280] if cleaned else headline
 
-    actions = parsed.get("suggested_actions")
-    anomalies = parsed.get("anomalies")
     return {
         "headline": headline[:80],
         "summary": summary[:400],
         "priority": priority,
-        "suggested_actions": actions[:4] if isinstance(actions, list) else [],
-        "anomalies": anomalies[:4] if isinstance(anomalies, list) else [],
+        "suggested_actions": _sanitize_actions(parsed.get("suggested_actions")),
+        "anomalies": _sanitize_anomalies(parsed.get("anomalies")),
     }
 
 
@@ -461,7 +584,18 @@ async def async_generate_home_briefing(
         raw_content = str(choices[0]["message"].get("content") or "")
 
     ts = now or datetime.now(UTC)
+    ent_reg = _get_entity_registry(hass)
+    suppressed_members = _hidden_group_members(list(hass.states.async_all()), ent_reg)
     parsed = parse_briefing_response(raw_content)
+    parsed["suggested_actions"] = _sanitize_actions(
+        parsed["suggested_actions"],
+        ent_reg=ent_reg,
+        suppressed_members=suppressed_members,
+    )
+    parsed["anomalies"] = _sanitize_anomalies(
+        parsed["anomalies"],
+        ent_reg=ent_reg,
+    )
     result = {
         **parsed,
         "generated_at": ts.isoformat(),

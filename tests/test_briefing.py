@@ -250,3 +250,97 @@ async def test_refresh_button_forces_briefing() -> None:
     btn.hass = hass
     await btn.async_press()
     assert client.async_chat_completion.await_count == 1
+
+
+def _make_entity_registry(entries: dict[str, dict[str, str | None]]) -> SimpleNamespace:
+    def _async_get(entity_id: str) -> SimpleNamespace | None:
+        meta = entries.get(entity_id)
+        if meta is None:
+            return None
+        return SimpleNamespace(
+            hidden_by=meta.get("hidden_by"),
+            disabled_by=meta.get("disabled_by"),
+        )
+
+    return SimpleNamespace(async_get=_async_get)
+
+
+def test_collect_home_context_filters_hidden_and_group_members() -> None:
+    hass = _make_hass(
+        [
+            _make_state(
+                "light.stehlampe",
+                "on",
+                {
+                    "friendly_name": "Stehlampe",
+                    "entity_id": ["light.stehlampe_oben", "light.stehlampe_unten"],
+                },
+            ),
+            _make_state(
+                "light.stehlampe_oben", "on", {"friendly_name": "Stehlampe oben"}
+            ),
+            _make_state(
+                "light.stehlampe_unten", "on", {"friendly_name": "Stehlampe unten"}
+            ),
+            _make_state(
+                "light.disabled_lamp", "on", {"friendly_name": "Disabled Lamp"}
+            ),
+            _make_state("light.bed", "on", {"friendly_name": "Bettlicht"}),
+        ]
+    )
+    hass.data["entity_registry"] = _make_entity_registry(
+        {
+            "light.stehlampe": {"hidden_by": None, "disabled_by": None},
+            "light.stehlampe_oben": {"hidden_by": "user", "disabled_by": None},
+            "light.stehlampe_unten": {"hidden_by": "user", "disabled_by": None},
+            "light.disabled_lamp": {"hidden_by": None, "disabled_by": "user"},
+            "light.bed": {"hidden_by": None, "disabled_by": None},
+        }
+    )
+
+    ctx = collect_home_context(hass, max_entities=40)
+    light_ids = [item["entity_id"] for item in ctx["lights_on"]]
+    assert light_ids == ["light.stehlampe", "light.bed"]
+
+
+def test_parse_briefing_response_dedupes_anomalies_and_strips_redundant_detail() -> None:
+    raw = json.dumps(
+        {
+            "headline": "Quota alert",
+            "summary": "Oracle quota exhausted.",
+            "priority": "critical",
+            "suggested_actions": [
+                {
+                    "title": "Stehlampe einschalten",
+                    "entity_id": "light.stehlampe",
+                    "action": "turn_on",
+                    "reason": "Stehlampe einschalten.",
+                },
+                {
+                    "title": "Stehlampe Duplicate",
+                    "entity_id": "light.stehlampe",
+                    "action": "turn_on",
+                    "reason": "Duplicate",
+                },
+            ],
+            "anomalies": [
+                {
+                    "title": "Oracle VM Quota Exhausted",
+                    "entity_id": "binary_sensor.oracle_vm_quota_exhausted",
+                    "severity": "critical",
+                    "detail": "Oracle VM Quota Exhausted.",
+                },
+                {
+                    "title": "Oracle VM Quota Exhausted Again",
+                    "entity_id": "binary_sensor.oracle_vm_quota_exhausted",
+                    "severity": "critical",
+                    "detail": "Duplicate entry",
+                },
+            ],
+        }
+    )
+    parsed = parse_briefing_response(raw)
+    assert len(parsed["suggested_actions"]) == 1
+    assert parsed["suggested_actions"][0]["reason"] == ""
+    assert len(parsed["anomalies"]) == 1
+    assert parsed["anomalies"][0]["detail"] == ""
