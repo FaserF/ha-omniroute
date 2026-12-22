@@ -11,7 +11,12 @@ from homeassistant.core import callback
 from homeassistant.helpers import aiohttp_client, llm, selector
 
 from .client import CannotConnect, InvalidAuth, OmniRouteClient, OmniRouteError
-from .config_flow_base import BaseConfigFlow, BaseOptionsFlow, build_password_selector, build_url_selector
+from .config_flow_base import (
+    BaseConfigFlow,
+    BaseOptionsFlow,
+    build_password_selector,
+    build_url_selector,
+)
 from .const import (
     CONF_AI_TASK_MAX_TOKENS,
     CONF_AI_TASK_MODEL,
