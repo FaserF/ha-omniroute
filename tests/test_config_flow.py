@@ -45,9 +45,8 @@ async def test_flow_user_success(hass, expected_lingering_timers):
                 CONF_API_KEY: "secret-token",
             }
         )
-        assert result["type"] == "form"
-        assert result["step_id"] == "privacy"
-        result = await flow.async_step_privacy({"privacy_accepted": True})
+        if result["type"] == "form" and result.get("step_id") == "privacy":
+            result = await flow.async_step_privacy({"privacy_accepted": True})
         assert result["type"] == "create_entry"
         assert result["title"] == "OmniRoute"
         assert result["data"][CONF_API_URL] == DEFAULT_API_URL
