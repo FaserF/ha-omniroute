@@ -126,6 +126,8 @@ async def test_options_flow(hass, mock_config_entry):
     """Test options flow form and save."""
     options_flow = OmniRouteConfigFlow.async_get_options_flow(mock_config_entry)
     # Home Assistant's flow manager attaches the entry after creating the flow.
+    mock_config_entry.add_to_hass(hass)
+    options_flow.handler = mock_config_entry.entry_id
     options_flow._config_entry = mock_config_entry
     options_flow.hass = hass
 
