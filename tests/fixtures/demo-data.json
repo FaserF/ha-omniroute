@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "domain": "omniroute",
+  "integration_name": "OmniRoute",
+  "panel": {
+    "element": "omniroute-panel",
+    "entry": "custom_components/omniroute/static/panel/omniroute-panel.js",
+    "title": "OmniRoute"
+  },
+  "config_entries": [
+    {
+      "entry_id": "omniroute_demo_entry",
+      "domain": "omniroute",
+      "title": "OmniRoute (Demo)",
+      "state": "loaded",
+      "supports_options": true
+    }
+  ],
+  "devices": [
+    {
+      "id": "omniroute_demo_device",
+      "name": "OmniRoute Hub",
+      "manufacturer": "FaserF",
+      "model": "OmniRoute",
+      "sw_version": "1.0.0",
+      "identifiers": [["omniroute", "demo"]]
+    }
+  ],
+  "entities": [
+    {
+      "entity_id": "sensor.omniroute_status",
+      "platform": "omniroute",
+      "device_id": "omniroute_demo_device",
+      "config_entry_id": "omniroute_demo_entry",
+      "name": "Status",
+      "original_name": "Status",
+      "disabled_by": null
+    },
+    {
+      "entity_id": "switch.omniroute_enabled",
+      "platform": "omniroute",
+      "device_id": "omniroute_demo_device",
+      "config_entry_id": "omniroute_demo_entry",
+      "name": "Enabled",
+      "original_name": "Enabled",
+      "disabled_by": null
+    }
+  ],
+  "states": {
+    "sensor.omniroute_status": {
+      "entity_id": "sensor.omniroute_status",
+      "state": "Connected",
+      "attributes": { "friendly_name": "Status" },
+      "last_changed": "2026-12-21T10:00:00+00:00",
+      "last_updated": "2026-12-21T10:00:00+00:00"
+    },
+    "switch.omniroute_enabled": {
+      "entity_id": "switch.omniroute_enabled",
+      "state": "on",
+      "attributes": { "friendly_name": "Enabled" },
+      "last_changed": "2026-12-21T10:00:00+00:00",
+      "last_updated": "2026-12-21T10:00:00+00:00"
+    }
+  },
+  "options_flow": {
+    "flow_id": "omniroute_demo_flow",
+    "type": "form",
+    "step_id": "init",
+    "data_schema": [
+      { "name": "scan_interval", "type": "integer", "default": 30, "description": { "suggested_value": 30 } }
+    ]
+  },
+  "translations": {},
+  "ws_responses": {},
+  "scenarios": {
+    "default": { "label": "Normal Operation", "states": {} },
+    "attention": {
+      "label": "Warning State",
+      "states": {
+        "sensor.omniroute_status": { "state": "Degraded", "attributes": { "friendly_name": "Status" } }
+      }
+    }
+  }
+}
