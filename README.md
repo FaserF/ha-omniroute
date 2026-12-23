@@ -64,6 +64,8 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 | `api_url` | `config:user` | `string/auto` | API URL |
 | `api_key` | `config:user` | `string/auto` | API Key (optional) |
 | `privacy_accepted` | `config:privacy` | `string/auto` | I understand and accept this data processing |
+| `sentinel_issues_opt_in` | `config:privacy` | `string/auto` | Optional: Share redacted error & diagnostic reports via HA Sentinel |
+| `sentinel_analytics_opt_in` | `config:privacy` | `string/auto` | Optional: Share anonymous usage counters via HA Sentinel |
 | `chat_model` | `options:init` | `option` | Conversation / Assist Model |
 | `prompt` | `options:init` | `option` | Assist System Prompt |
 | `temperature` | `options:init` | `option` | Assist Temperature |
