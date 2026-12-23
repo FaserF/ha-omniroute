@@ -200,6 +200,7 @@ class MockConfigFlow:
         *,
         title: str,
         data: dict[str, Any],
+        options: dict[str, Any] | None = None,
         description: str | None = None,
         description_placeholders: dict[str, str] | None = None,
     ) -> dict[str, Any]:
@@ -207,6 +208,7 @@ class MockConfigFlow:
             "type": "create_entry",
             "title": title,
             "data": data,
+            "options": options or {},
             "description": description,
             "description_placeholders": description_placeholders,
         }
