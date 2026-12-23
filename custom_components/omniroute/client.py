@@ -22,8 +22,8 @@ class ModelNotFoundError(OmniRouteError):
     """Error to indicate requested model is not found."""
 
 
-from .client_part1 import _OmniRouteClientPart1Mixin
-from .client_part2 import _OmniRouteClientPart2Mixin
+from .client_part1 import _OmniRouteClientPart1Mixin  # noqa: E402
+from .client_part2 import _OmniRouteClientPart2Mixin  # noqa: E402
 
 
 class OmniRouteClient(_OmniRouteClientPart1Mixin, _OmniRouteClientPart2Mixin):
@@ -49,24 +49,3 @@ class OmniRouteClient(_OmniRouteClientPart1Mixin, _OmniRouteClientPart2Mixin):
         else:
             self._v1_url = f"{clean_url}/v1"
             self._root_url = clean_url
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
