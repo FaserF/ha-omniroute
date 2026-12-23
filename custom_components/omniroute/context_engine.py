@@ -35,7 +35,7 @@ def _parse_temperature(raw: Any) -> float | None:
         return None
     try:
         return float(raw)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):
         return None
 
 

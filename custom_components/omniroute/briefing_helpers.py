@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 
 try:
     from homeassistant.components.http import HomeAssistantView
-except ImportError, AttributeError:  # pragma: no cover - lightweight test mocks
+except (ImportError, AttributeError):  # pragma: no cover - lightweight test mocks
 
     class HomeAssistantView:  # type: ignore[no-redef]
         """Fallback base class when homeassistant.components.http is mocked."""
@@ -283,7 +283,7 @@ def parse_briefing_response(raw_text: str) -> dict[str, Any]:
         data = json.loads(cleaned)
         if isinstance(data, dict):
             parsed = data
-    except json.JSONDecodeError, TypeError:
+    except (json.JSONDecodeError, TypeError):
         # Extract JSON object if wrapped in stray text
         match = re.search(r"\{.*\}", cleaned, re.DOTALL)
         if match:
@@ -291,7 +291,7 @@ def parse_briefing_response(raw_text: str) -> dict[str, Any]:
                 data = json.loads(match.group(0))
                 if isinstance(data, dict):
                     parsed = data
-            except json.JSONDecodeError, TypeError:
+            except (json.JSONDecodeError, TypeError):
                 parsed = {}
 
     priority = str(parsed.get("priority") or "info").lower()
