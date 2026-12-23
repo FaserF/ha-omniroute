@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 
 try:
     from homeassistant.components.http import HomeAssistantView
-except ImportError, AttributeError:  # pragma: no cover - lightweight test mocks
+except (ImportError, AttributeError):  # pragma: no cover - lightweight test mocks
 
     class HomeAssistantView:  # type: ignore[no-redef]
         """Fallback base class when homeassistant.components.http is mocked."""
