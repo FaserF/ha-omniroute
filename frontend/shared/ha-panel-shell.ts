@@ -17,4 +17,4 @@ export {
   type HaNavItem,
   type HaTopBarOptions,
   type ScrollChromeOptions,
-} from "@faserf/ha-ui";
+} from "./ha-ui/panel-shell/index";
