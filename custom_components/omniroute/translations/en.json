@@ -84,6 +84,15 @@
           "briefing_include_domains": "Domains Included in Briefing Context",
           "briefing_custom_focus": "Briefing Custom Focus Instructions",
           "briefing_habit_learning": "Enable Local Habit Learning"
+        },
+        "sections": {
+          "github_api": {
+            "name": "GitHub API (Optional)",
+            "description": "Optional GitHub API token for higher rate limits (5,000 req/h). If HA Sentinel is installed and connected to GitHub, it is used automatically.",
+            "data": {
+              "github_token": "GitHub Personal Access Token (optional override)"
+            }
+          }
         }
       }
     }
