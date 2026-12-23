@@ -185,6 +185,7 @@ class MockConfigFlow:
         data_schema: Any = None,
         errors: dict[str, str] | None = None,
         description_placeholders: dict[str, str] | None = None,
+        options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         return {
             "type": "form",
