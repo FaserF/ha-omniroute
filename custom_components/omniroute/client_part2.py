@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 
@@ -14,6 +14,16 @@ from .const import DEFAULT_CASCADES, LOGGER
 
 class _OmniRouteClientPart2Mixin:
     """Mixin part 2 for OmniRouteClient."""
+
+    if TYPE_CHECKING:
+        import aiohttp
+
+        _session: aiohttp.ClientSession
+        _api_key: str | None
+        _timeout: float
+        _v1_url: str
+        _root_url: str
+        _compression_enabled: bool
 
     @property
     def compression_enabled(self) -> bool:

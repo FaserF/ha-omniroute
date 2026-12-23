@@ -101,12 +101,17 @@ def _hidden_group_members(all_states: list[Any], ent_reg: Any | None) -> set[str
             suppressed.update(members)
     return suppressed
 
-from .briefing_helpers import (  # noqa: E402,F401
+
+from .briefing_helpers import (  # noqa: E402,F401,I001
     _sanitize_actions,
     _sanitize_anomalies,
-    async_generate_home_briefing,
     build_briefing_messages,
     collect_home_context,
     compute_context_hash,
     parse_briefing_response,
+)
+from .briefing_manager import (  # noqa: E402,I001
+    HomeBriefingManager as HomeBriefingManager,
+    OmniRouteBriefingTouchView as OmniRouteBriefingTouchView,
+    async_generate_home_briefing as async_generate_home_briefing,
 )
