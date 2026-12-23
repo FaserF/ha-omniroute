@@ -44,7 +44,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 - **Type:** `ha-integration`
 - **Repository:** `https://github.com/FaserF/ha-omniroute`
 - **HA Domain:** `omniroute` (`local_polling`)
-- **Detected CLI Flags:** 8 option(s)
+- **Detected CLI Flags:** 3 option(s)
 
 ## 📋 Prerequisites
 
@@ -107,7 +107,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 
 | Connector | Protocol | Integration |
 | :--- | :--- | :--- |
-| **OmniRoute** | `auto-discovery` | Unified LLM routing upstream |
+| **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
 
 ## 🛠️ Troubleshooting
 
