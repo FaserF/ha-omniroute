@@ -35,245 +35,91 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 [🛡️ Security](https://faserf.github.io/ha-omniroute/security/) · [📄 Home Briefing](https://faserf.github.io/ha-omniroute/home-briefing/)
 <!-- readme:docs-end -->
 
-<!-- readme:custom-start -->
-[![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-omniroute/latest/omniroute.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/ha-omniroute/releases)
-<!-- ha-marketplace:exclude-end -->
+<!-- readme:auto-start -->
 
-Home Assistant custom integration for **OmniRoute AI Gateway & Router**. Seamlessly connects Home Assistant to your local or remote OmniRoute LLM and Audio proxy gateway, providing unified access to voice pipelines, multimodal vision, AI tasks, automated smart home suggestions, smart home briefings, image generation, speech synthesis, embeddings, and live provider quota telemetry.
+## 🏗️ Architecture Overview
 
----
+Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI Task, TTS, STT & Sensors) (`v1.0.3-dev0`)
 
-## 🌟 Key Features & Platforms
+- **Type:** `ha-integration`
+- **Repository:** `https://github.com/FaserF/ha-omniroute`
+- **HA Domain:** `omniroute` (`local_polling`)
+- **Detected CLI Flags:** 3 option(s)
 
-### 1. 🗣️ Assist Voice & Conversation Agent (`conversation.omniroute_*`)
+## 📋 Prerequisites
 
-- **Native LLM Tool / Intent Calling**: Control lights, query states, trigger scripts, and run custom intents with Home Assistant's built-in tool registry.
-- **Cascading Failover**: Route through intelligent cascades (`chat-cascade`, `fast-cascade`, `coding-cascade`) that automatically failover across Google Gemini, Anthropic Claude, OpenAI, DeepSeek, and Groq.
-- **Configurable Parameters**: Custom system prompt with Jinja2 support, temperature, top_p, and token ceilings.
+- Home Assistant `2025.1.0+`
+- HACS / Home Assistant Marketplace (recommended) or manual copy
 
-### 2. 🧠 Native Generative AI Task Engine (`ai_task.omniroute_*`)
+## 🚀 Quickstart
 
-- **Home Assistant AI Suggestions**: Fully complies with Home Assistant's AI Task specifications (`GENERATE_DATA`, `GENERATE_IMAGE`, `SUPPORT_ATTACHMENTS`).
-- Selectable under Home Assistant **Settings > Voice Assistants > AI Suggestions** (`ai_task.omniroute_gateway_task_engine`) to power native automation naming and blueprint suggestions.
+1. Install via **Home Assistant Marketplace (fka HACS)** or copy `custom_components/omniroute` into your HA `/config/custom_components/`.
+2. Restart Home Assistant.
+3. Go to **Settings → Devices & Services → Add Integration** and select **OmniRoute**.
 
-### 3. 🤖 AI Automation Suggester (`sensor.omniroute_automation_suggestions` & `omniroute.suggest_automations`)
-
-- **Context-Aware Smart Home Ideas**: Scans your real entities, domains, and areas to generate tailored, ready-to-paste Home Assistant YAML automations.
-- **Persistent Notifications**: Dispatches formatted automation alerts directly into Home Assistant notifications.
-- **Sensor Attributes**: Exposes the suggested description, YAML code block, and metadata for easy display on Lovelace dashboard Markdown cards.
-- **Zero-Dependency Migration**: Directly replaces standalone integrations like `ai_automation_suggester`.
-
-### 4. 👁️ Multimodal Camera Vision (`omniroute.analyze_camera`)
-
-- **Instant Snapshots**: Grabs still frames from any Home Assistant camera (`camera.front_door`, `camera.driveway`).
-- **Vision Model Inspection**: Feeds snapshots into multimodal vision models to detect package deliveries, license plates, unknown persons, or open garage doors.
-- Returns structured responses directly into automation variables for Telegram or push notifications.
-
-### 5. 🔊 Text-to-Speech (TTS) (`tts.omniroute`)
-
-- High-quality speech synthesis via OmniRoute's audio synthesis endpoints.
-- Voice switching across natural profiles: `Charon`, `Puck`, `Aoede`, `Kore`, `Fenrir`, `Leda`, `Orus`, and `Zephyr`.
-- Adjustable speed and audio formats (`mp3`, `opus`, `aac`, `flac`, `wav`).
-
-### 6. 🎙️ Speech-to-Text (STT) (`stt.omniroute`)
-
-- Fast, multi-lingual audio transcription for Assist pipelines and voice satellites.
-- Supports raw WAV streams with automatic sample rate handling.
-
-### 7. 🎛️ Dynamic Selectors (`select.omniroute_*`)
-
-- **`select.omniroute_active_cascade`**: Change active model cascade (`chat-cascade`, `fast-cascade`, `coding-cascade`, or custom model IDs) on the fly via dashboards or automations without editing config entries.
-- **`select.omniroute_tts_voice`**: Switch active voice persona dynamically.
-
-### 8. ⚡ Token Optimization & Cache Controls (`switch` & `button`)
-
-- **`switch.omniroute_token_compression`**: Toggle OmniRoute's RTK / Caveman token compression headers (15%–95% prompt token reduction).
-- **`button.omniroute_flush_cache`**: Instant flush of route resolutions and model cache without container restarts.
-
-### 9. 🎨 AI Image Generation & Display (`image.omniroute_*` & `omniroute.generate_image`)
-
-- Generate pictures using models like `flux-schnell` or SD.
-- **`image.omniroute_latest_generated`**: Lovelace entity that automatically updates with the latest generated image.
-
-### 10. 📊 Quota Telemetry & Provider Monitoring (`sensor` & `binary_sensor`)
-
-- **Per-Provider Health Binary Sensors**: Individual diagnostic sensors for Google Gemini, Anthropic Claude, OpenAI, DeepSeek, and Groq to flag HTTP 429 rate limits or provider downtime.
-- **Analytics & Quota Sensors**:
-  - `sensor.omniroute_daily_tokens_consumed`: Real-time daily token counter.
-  - `sensor.omniroute_daily_estimated_cost`: Estimated daily spend in USD.
-  - `sensor.omniroute_quota_reset_countdown`: Time until quota budgets refresh.
-  - `sensor.omniroute_latency_ms`: Roundtrip gateway ping latency.
-  - `sensor.omniroute_active_cascades` & `sensor.omniroute_models_registered`.
-
-### 11. 🧭 Vector Embeddings (`omniroute.generate_embedding`)
-
-- Access `/v1/embeddings` directly in scripts for RAG, smart home knowledge retrieval, or similarity matching.
-
-### 12. ✨ Smart Home Briefing & Habit Engine (`sensor.omniroute_*_home_briefing`)
-
-- Generates concise, structured JSON briefings (`headline`, `summary`, `priority`, `suggested_actions`, `anomalies`) with SHA-256 `context_hash` deduplication and privacy-local habit learning.
-- Fully configurable in the Options Flow (`manual`, `ui_open_cooldown`, `smart_habit`, `both`, cooldown, model, language, domains, custom focus). See [docs/home-briefing.md](docs/home-briefing.md).
-
----
-
-<!-- ha-marketplace:exclude-start -->
 ## ⚙️ Configuration
 
-1. In Home Assistant, go to **Settings > Devices & Services > Add Integration**.
-2. Search for **OmniRoute**.
-3. Fill in the connection parameters:
-   - **API URL**: e.g. `http://omniroute:20128/v1` or `https://omniroute.yourdomain.com/v1`.
-   - **API Key**: Bearer token (optional if authentication is disabled on the gateway).
+| Key | Scope | Type | Description |
+| :--- | :--- | :--- | :--- |
+| `api_url` | `config:user` | `string/auto` | API URL |
+| `api_key` | `config:user` | `string/auto` | API Key (optional) |
+| `privacy_accepted` | `config:privacy` | `string/auto` | I understand and accept this data processing |
+| `chat_model` | `options:init` | `option` | Conversation / Assist Model |
+| `prompt` | `options:init` | `option` | Assist System Prompt |
+| `temperature` | `options:init` | `option` | Assist Temperature |
+| `top_p` | `options:init` | `option` | Assist Top P |
+| `max_tokens` | `options:init` | `option` | Assist Max Tokens |
+| `ai_task_model` | `options:init` | `option` | AI Task Model |
+| `ai_task_prompt` | `options:init` | `option` | AI Task System Prompt |
+| `ai_task_temperature` | `options:init` | `option` | AI Task Temperature |
+| `ai_task_max_tokens` | `options:init` | `option` | AI Task Max Tokens |
+| `scan_interval` | `options:init` | `option` | Poll Interval (seconds) |
+| `dual_ai_enabled` | `options:init` | `option` | Enable System 1 & 2 Dual-AI Mode |
+| `sys1_model` | `options:init` | `option` | System 1 Router Cascade / Model |
+| `sys2_model` | `options:init` | `option` | System 2 Responder Cascade / Model |
+| `sys1_prompt` | `options:init` | `option` | System 1 Router Prompt |
+| `sys2_prompt` | `options:init` | `option` | System 2 Responder Prompt |
+| `sys1_temperature` | `options:init` | `option` | System 1 Temperature |
+| `sys1_max_tokens` | `options:init` | `option` | System 1 Max Tokens |
+| `sys1_timeout` | `options:init` | `option` | System 1 Timeout (seconds) |
+| `dual_ai_exposed_only` | `options:init` | `option` | Assist-Exposed Entities Only (Security Filter) |
+| `dual_ai_granularity` | `options:init` | `option` | Device Control Granularity |
+| `dual_ai_max_choices` | `options:init` | `option` | Max Decision Choices (<= 255) |
+| `decisions_api_enabled` | `options:init` | `option` | Auto-Use OpenRouter Decisions API |
+| `decisions_api_url` | `options:init` | `option` | Decisions API URL (optional) |
+| `decisions_api_key` | `options:init` | `option` | Decisions API Key (optional) |
+| `llm_hass_api` | `options:init` | `option` | Reactive AI / MCP Tools (for CHAT turns) |
+| `briefing_enabled` | `options:init` | `option` | Enable Smart Home Briefing |
+| `briefing_mode` | `options:init` | `option` | Home Briefing Refresh Mode |
+| `briefing_cooldown_minutes` | `options:init` | `option` | Briefing Cooldown (minutes) |
+| `briefing_model` | `options:init` | `option` | Home Briefing Model / Cascade |
+| `briefing_language` | `options:init` | `option` | Home Briefing Language |
+| `briefing_max_entities` | `options:init` | `option` | Max Context Entities |
+| `briefing_include_domains` | `options:init` | `option` | Domains Included in Briefing Context |
+| `briefing_custom_focus` | `options:init` | `option` | Briefing Custom Focus Instructions |
+| `briefing_habit_learning` | `options:init` | `option` | Enable Local Habit Learning |
 
-### Options Flow Settings
+## 🔌 Services & Endpoints
 
-Click **Configure** on the OmniRoute integration card:
+**Home Assistant Services:** `omniroute.analyze_camera`, `omniroute.execute_ai_task`, `omniroute.flush_cache`, `omniroute.generate_embedding`, `omniroute.generate_home_briefing`, `omniroute.generate_image`, `omniroute.refresh_models`, `omniroute.suggest_automations`
 
-- **Chat / Conversation Model**: Default model for Assist voice agent (e.g. `chat-cascade`).
-- **AI Task Model**: Default model for AI Tasks (e.g. `coding-cascade`).
-- **System Prompts**: Customizable prompts with Jinja2 template support.
-- **Temperature & Max Tokens**: Adjust sampling creativity and response limits.
-- **TTS Model & Default Voice**: Voice selection and default output formats.
+## 🔗 Automatic FaserF Ecosystem Connectors
 
----
+| Connector | Protocol | Integration |
+| :--- | :--- | :--- |
+| **OmniRoute** | `auto-discovery` | Unified LLM routing upstream |
 
-## 🛠️ Service & Action Reference
+## 🛠️ Troubleshooting
 
-### `omniroute.suggest_automations`
+- `cannot_connect`: Failed to connect to OmniRoute. Check your network or URL.
+- `invalid_auth`: Invalid authentication credentials.
+- `invalid_url`: Invalid URL format.
+- `no_results`: No matching results found. Please adjust your search.
+- `privacy_required`: Please confirm the data processing notice to continue.
+- `timeout`: Connection timed out. Please try again.
+- `unknown`: Unexpected error occurred.
 
-Scans Home Assistant entities and creates context-aware automation suggestions with complete YAML code.
-
-```yaml
-action: omniroute.suggest_automations
-data:
-  domains:
-    - light
-    - binary_sensor
-    - climate
-  entity_limit: 30
-  custom_prompt: "Focus on energy conservation when no one is in the room."
-  model: "coding-cascade"
-  send_notification: true
-```
-
-### `omniroute.analyze_camera`
-
-Takes a live snapshot from a camera entity and analyzes it using multimodal vision.
-
-```yaml
-action: omniroute.analyze_camera
-data:
-  camera_entity_id: camera.front_door
-  prompt: "Is there a package on the porch or a courier at the door?"
-  model: "coding-cascade"
-response_variable: camera_result
-```
-
-### `omniroute.generate_image`
-
-Generates an image and updates `image.omniroute_latest_generated`.
-
-```yaml
-action: omniroute.generate_image
-data:
-  prompt: "A cozy modern living room with warm smart lighting at dusk"
-  model: "flux-schnell"
-  size: "1024x1024"
-```
-
-### `omniroute.execute_ai_task`
-
-Run arbitrary prompts or structured data generation in scripts.
-
-```yaml
-action: omniroute.execute_ai_task
-data:
-  prompt: "Categorize the following events into security alerts vs routine: {{ events }}"
-  model: "coding-cascade"
-```
-
-### `omniroute.generate_embedding`
-
-Generates vector representations for text.
-
-```yaml
-action: omniroute.generate_embedding
-data:
-  text: "Living room ceiling light dimming rule"
-  model: "text-embedding-3-small"
-response_variable: embedding_result
-```
-
-### `omniroute.flush_cache`
-
-Clears route caches and triggers a coordinator refresh.
-
-```yaml
-action: omniroute.flush_cache
-```
-
----
-
-## ⚠️ Limitations & Prerequisites
-
-- **Python 3.14 & 3.15 Only**: Built strictly for modern Python 3.14+ (Home Assistant 2026.11+). Python 3.13 and older are not supported.
-- **Home Assistant 2026.11+**: Designed for Home Assistant 2026.11 or newer (native Marketplace and modern AI Task specifications).
-- **Network Connectivity**: Home Assistant must be able to reach the OmniRoute endpoint over HTTP/HTTPS.
-- **Provider Quotas**: Underlying AI providers (OpenAI, Gemini, Anthropic Claude, DeepSeek, Groq, etc.) must have valid API keys and active quotas configured inside your OmniRoute gateway instance.
-- **Camera Snapshots**: Multimodal camera inspection requires camera entities that support `camera.async_get_image` (standard on Home Assistant camera integrations).
-- **Token Compression**: `switch.omniroute_token_compression` sends `x-omniroute-compression` headers; effective token savings require the compression middleware to be enabled on your OmniRoute gateway server.
-- **Home Assistant AI Suggestions**: Requires Home Assistant 2024.12+ for native `ai_task` entity selection under Voice Assistants.
-
----
-
-## 🔄 Migrating from `ai_automation_suggester`
-
-If you were using the legacy `ai_automation_suggester` custom component:
-
-1. `ha-omniroute` includes the `omniroute.suggest_automations` action and `sensor.omniroute_automation_suggestions` entity built-in.
-2. In your automations, replace service call `ai_automation_suggester.generate_suggestions` with `omniroute.suggest_automations`.
-3. In dashboard cards, replace `sensor.ai_automation_suggestions_*` with `sensor.omniroute_automation_suggestions`.
-4. Delete the old `ai_automation_suggester` integration entry in **Settings > Devices & Services** and uninstall it from the Marketplace.
-
----
-
-## 🧩 Troubleshooting
-
-| Symptom | Cause | Solution |
-|---|---|---|
-| Gateway unreachable / `connected` off | Wrong API URL or network firewall | Verify the URL in integration options and ensure port 20128 is accessible. |
-| Assist tool calling not executing | Tools permission disabled | Ensure "Expose entities to Assist" and "Enable Home Assistant Tool Calling" are checked. |
-| AI Task missing from AI Suggestions dropdown | HA version or feature bitmask | Ensure Home Assistant is updated to 2024.12+ and OmniRoute version is updated. |
-| Provider health binary sensor is off | Upstream provider 429 or outage | Check OmniRoute gateway logs and provider quotas on your OmniRoute dashboard. |
-| Camera snapshot failed | Camera offline or format error | Test whether `camera.snapshot` works on that entity in Developer Tools. |
-
----
-
-## 🧑‍💻 Development
-
-This project uses modern Python development tools:
-
-- `ruff` for linting and formatting
-- `mypy` for static typing
-- `pytest` for unit testing
-
-### Setup
-
-```bash
-uv pip install --system -e ".[test]"
-```
-
-### Pre-commit Checks
-
-Before committing, run tests and linters:
-
-```bash
-ruff format .
-ruff check --fix .
-mypy custom_components/omniroute tests
-pytest
-```
-<!-- readme:custom-end -->
+<!-- readme:auto-end -->
 
 <!-- readme:install-start -->
 <!-- ha-marketplace:exclude-start -->
