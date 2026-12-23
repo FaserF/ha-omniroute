@@ -3,5 +3,8 @@
   "include": [
     "panel/src/**/*.ts",
     "shared/**/*.ts"
+  ],
+  "exclude": [
+    "shared/ha-ui/**/*.ts"
   ]
 }
