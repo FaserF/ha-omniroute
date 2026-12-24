@@ -1,0 +1,116 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "on": "mdi:lan-connect",
+          "off": "mdi:lan-disconnect"
+        }
+      },
+      "healthy": {
+        "default": "mdi:heart-pulse"
+      },
+      "provider_gemini": {
+        "default": "mdi:google"
+      },
+      "provider_anthropic": {
+        "default": "mdi:brain"
+      },
+      "provider_openai": {
+        "default": "mdi:creation"
+      },
+      "provider_deepseek": {
+        "default": "mdi:search-web"
+      },
+      "provider_groq": {
+        "default": "mdi:lightning-bolt"
+      }
+    },
+    "button": {
+      "refresh_models": {
+        "default": "mdi:refresh"
+      },
+      "flush_cache": {
+        "default": "mdi:cached"
+      },
+      "generate_home_briefing": {
+        "default": "mdi:sparkles"
+      }
+    },
+    "select": {
+      "active_cascade": {
+        "default": "mdi:routes"
+      },
+      "tts_voice": {
+        "default": "mdi:account-voice"
+      }
+    },
+    "sensor": {
+      "status": {
+        "default": "mdi:check-network"
+      },
+      "latency_ms": {
+        "default": "mdi:timer-outline"
+      },
+      "active_cascades": {
+        "default": "mdi:transit-connection-variant"
+      },
+      "models_count": {
+        "default": "mdi:robot"
+      },
+      "quota_health": {
+        "default": "mdi:credit-card-check"
+      },
+      "daily_tokens": {
+        "default": "mdi:counter"
+      },
+      "daily_cost": {
+        "default": "mdi:currency-usd"
+      },
+      "quota_reset": {
+        "default": "mdi:clock-fast"
+      },
+      "automation_suggestions": {
+        "default": "mdi:lightbulb-auto-outline"
+      },
+      "home_briefing": {
+        "default": "mdi:text-box-outline"
+      },
+      "context_phase": {
+        "default": "mdi:home-analytics"
+      }
+    },
+    "switch": {
+      "token_compression": {
+        "default": "mdi:arrow-collapse-horizontal"
+      }
+    }
+  },
+  "services": {
+    "execute_ai_task": {
+      "service": "mdi:auto-fix"
+    },
+    "generate_image": {
+      "service": "mdi:image-plus"
+    },
+    "refresh_models": {
+      "service": "mdi:refresh"
+    },
+    "analyze_camera": {
+      "service": "mdi:camera-enhance"
+    },
+    "generate_embedding": {
+      "service": "mdi:vector-polyline"
+    },
+    "flush_cache": {
+      "service": "mdi:cached"
+    },
+    "suggest_automations": {
+      "service": "mdi:lightbulb-auto-outline"
+    },
+    "generate_home_briefing": {
+      "service": "mdi:sparkles"
+    }
+  }
+}

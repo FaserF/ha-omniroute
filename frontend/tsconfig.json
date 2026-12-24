@@ -1,10 +1,6 @@
 {
   "extends": "@faserf/toolchain/tsconfig/lit.json",
   "include": [
-    "panel/src/**/*.ts",
-    "shared/**/*.ts"
-  ],
-  "exclude": [
-    "shared/ha-ui/**/*.ts"
+    "panel/src/**/*.ts"
   ]
 }

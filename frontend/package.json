@@ -12,13 +12,13 @@
     "size": "node scripts/check-size.mjs"
   },
   "dependencies": {
-    "@faserf/ha-ui": "^8.4.0",
-    "@faserf/pwa-core": "^8.4.0",
-    "@faserf/tokens": "^8.4.0",
-    "@faserf/ui-core": "^8.4.0",
-    "@faserf/update-client": "^8.4.0"
+    "@faserf/ha-ui": "^10.0.0",
+    "@faserf/pwa-core": "^10.0.0",
+    "@faserf/tokens": "^10.0.0",
+    "@faserf/ui-core": "^10.0.0",
+    "@faserf/update-client": "^10.0.0"
   },
   "devDependencies": {
-    "@faserf/toolchain": "^8.4.0"
+    "@faserf/toolchain": "^10.0.0"
   }
 }
