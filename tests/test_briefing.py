@@ -346,3 +346,55 @@ def test_parse_briefing_response_dedupes_anomalies_and_strips_redundant_detail()
     assert parsed["suggested_actions"][0]["reason"] == ""
     assert len(parsed["anomalies"]) == 1
     assert parsed["anomalies"][0]["detail"] == ""
+
+
+@pytest.mark.asyncio
+async def test_habit_pg_sync_falls_back_when_postgres_url_unset(monkeypatch) -> None:
+    """Ensure habit load/save safely falls back to local .storage when POSTGRES_URL is unset."""
+    monkeypatch.delenv("POSTGRES_URL", raising=False)
+    hass = _make_hass([])
+    manager = HomeBriefingManager(hass, "entry_pg_unset")
+    manager._store = MagicMock()
+    manager._store.async_load = AsyncMock(return_value={"hourly_opens": {"0-08": 1}, "actions": {}})
+    manager._store.async_save = AsyncMock()
+
+    await manager.async_record_open(now=datetime(2026, 12, 21, 8, 0, tzinfo=UTC))
+    await manager.async_record_action("light.living")
+    assert manager._habits["hourly_opens"]["0-08"] == 2
+    assert manager._habits["actions"]["light.living"] == 1
+    assert manager._store.async_save.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_habit_pg_sync_loads_merges_and_upserts_when_configured(monkeypatch) -> None:
+    """Ensure habits merge from PostgreSQL and sync back when POSTGRES_URL and asyncpg exist."""
+    from custom_components.omniroute import briefing_pg
+
+    monkeypatch.setenv("POSTGRES_URL", "postgresql://user:pass@localhost:5432/omniroute")
+    fake_conn = MagicMock()
+    fake_conn.execute = AsyncMock()
+    fake_conn.fetchrow = AsyncMock(
+        return_value={"payload": json.dumps({"hourly_opens": {"0-08": 5}, "actions": {"cover.wz": 3}})}
+    )
+    fake_conn.close = AsyncMock()
+    fake_asyncpg = MagicMock()
+    fake_asyncpg.connect = AsyncMock(return_value=fake_conn)
+    monkeypatch.setattr(briefing_pg, "asyncpg", fake_asyncpg)
+
+    hass = _make_hass([])
+    manager = HomeBriefingManager(hass, "entry_pg_on")
+    manager._store = MagicMock()
+    manager._store.async_load = AsyncMock(
+        return_value={"hourly_opens": {"0-08": 2, "1-09": 1}, "actions": {"light.bed": 1}}
+    )
+    manager._store.async_save = AsyncMock()
+
+    await manager.async_load()
+    assert manager._habits["hourly_opens"] == {"0-08": 5, "1-09": 1}
+    assert manager._habits["actions"] == {"light.bed": 1, "cover.wz": 3}
+    manager._store.async_save.assert_awaited_once()
+
+    await manager.async_record_action("cover.wz")
+    assert manager._habits["actions"]["cover.wz"] == 4
+    assert fake_conn.execute.await_count >= 3
+    fake_conn.close.assert_awaited()
