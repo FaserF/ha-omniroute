@@ -24,6 +24,11 @@ except (ImportError, AttributeError):  # pragma: no cover - lightweight test moc
         requires_auth: bool = True
 
 
+from .briefing_pg import (  # noqa: E402
+    async_load_habits_from_pg,
+    async_sync_habits_to_pg,
+    merge_habits,
+)
 from .client import OmniRouteClient  # noqa: E402
 from .const import (  # noqa: E402
     CONF_BRIEFING_COOLDOWN_MINUTES,
@@ -88,23 +93,30 @@ class HomeBriefingManager:
         self.last_result: dict[str, Any] | None = None
 
     async def async_load(self) -> None:
-        """Load persisted habit counters from local HA storage."""
+        """Load persisted habit counters from local HA storage and optional PostgreSQL."""
         if self._loaded:
             return
         stored = await self._store.async_load()
         if isinstance(stored, dict):
             self._habits["hourly_opens"] = dict(stored.get("hourly_opens") or {})
             self._habits["actions"] = dict(stored.get("actions") or {})
+        remote = await async_load_habits_from_pg(self.entry_id)
+        if isinstance(remote, dict):
+            merged = merge_habits(self._habits, remote)
+            if merged != self._habits:
+                self._habits = merged
+                await self._store.async_save(self._habits)
         self._loaded = True
 
     async def async_record_open(self, *, now: datetime | None = None) -> None:
-        """Record a UI open timestamp for habit learning (local only)."""
+        """Record a UI open timestamp for habit learning (local + optional PostgreSQL)."""
         await self.async_load()
         ts = now or datetime.now(UTC)
         bucket = f"{ts.weekday()}-{ts.hour:02d}"
         opens = self._habits["hourly_opens"]
         opens[bucket] = int(opens.get(bucket, 0)) + 1
         await self._store.async_save(self._habits)
+        await async_sync_habits_to_pg(self.entry_id, self._habits)
 
     async def async_record_action(self, entity_id: str) -> None:
         """Record a frequently used entity action for habit-aware ranking."""
@@ -112,6 +124,7 @@ class HomeBriefingManager:
         actions = self._habits["actions"]
         actions[entity_id] = int(actions.get(entity_id, 0)) + 1
         await self._store.async_save(self._habits)
+        await async_sync_habits_to_pg(self.entry_id, self._habits)
 
     def get_habit_summary(self) -> dict[str, Any]:
         """Return compact habit summary for LLM personalization."""
