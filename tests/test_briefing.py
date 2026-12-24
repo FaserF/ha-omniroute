@@ -355,7 +355,9 @@ async def test_habit_pg_sync_falls_back_when_postgres_url_unset(monkeypatch) -> 
     hass = _make_hass([])
     manager = HomeBriefingManager(hass, "entry_pg_unset")
     manager._store = MagicMock()
-    manager._store.async_load = AsyncMock(return_value={"hourly_opens": {"0-08": 1}, "actions": {}})
+    manager._store.async_load = AsyncMock(
+        return_value={"hourly_opens": {"0-08": 1}, "actions": {}}
+    )
     manager._store.async_save = AsyncMock()
 
     await manager.async_record_open(now=datetime(2026, 12, 21, 8, 0, tzinfo=UTC))
@@ -366,15 +368,23 @@ async def test_habit_pg_sync_falls_back_when_postgres_url_unset(monkeypatch) -> 
 
 
 @pytest.mark.asyncio
-async def test_habit_pg_sync_loads_merges_and_upserts_when_configured(monkeypatch) -> None:
+async def test_habit_pg_sync_loads_merges_and_upserts_when_configured(
+    monkeypatch,
+) -> None:
     """Ensure habits merge from PostgreSQL and sync back when POSTGRES_URL and asyncpg exist."""
     from custom_components.omniroute import briefing_pg
 
-    monkeypatch.setenv("POSTGRES_URL", "postgresql://user:pass@localhost:5432/omniroute")
+    monkeypatch.setenv(
+        "POSTGRES_URL", "postgresql://user:pass@localhost:5432/omniroute"
+    )
     fake_conn = MagicMock()
     fake_conn.execute = AsyncMock()
     fake_conn.fetchrow = AsyncMock(
-        return_value={"payload": json.dumps({"hourly_opens": {"0-08": 5}, "actions": {"cover.wz": 3}})}
+        return_value={
+            "payload": json.dumps(
+                {"hourly_opens": {"0-08": 5}, "actions": {"cover.wz": 3}}
+            )
+        }
     )
     fake_conn.close = AsyncMock()
     fake_asyncpg = MagicMock()
@@ -385,7 +395,10 @@ async def test_habit_pg_sync_loads_merges_and_upserts_when_configured(monkeypatc
     manager = HomeBriefingManager(hass, "entry_pg_on")
     manager._store = MagicMock()
     manager._store.async_load = AsyncMock(
-        return_value={"hourly_opens": {"0-08": 2, "1-09": 1}, "actions": {"light.bed": 1}}
+        return_value={
+            "hourly_opens": {"0-08": 2, "1-09": 1},
+            "actions": {"light.bed": 1},
+        }
     )
     manager._store.async_save = AsyncMock()
 
