@@ -117,7 +117,7 @@ class _OmniRouteClientPart2Mixin:
             raise OmniRouteError(f"Unexpected error fetching models: {err}") from err
 
     async def async_get_quotas(self) -> dict[str, Any]:
-        """Fetch provider quotas (AGH, GH, GHE, Jules, Gemini, etc.)."""
+        """Fetch provider quotas (AGH, GH, GHE, Gemini, etc.)."""
         url = f"{self._root_url}/api/quotas"
         headers = self._get_headers()
 
