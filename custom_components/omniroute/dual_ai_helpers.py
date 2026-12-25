@@ -84,9 +84,18 @@ def normalize_text(text: str) -> str:
     )
 
 
-def strip_thinking(text: str) -> str:
-    """Remove <think>...</think> reasoning blocks from spoken replies."""
-    return re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+from .omniroute_spec_helpers import (
+    TTLLRUCache,
+    strip_think_tags,
+)
+
+strip_thinking = strip_think_tags
+_SYS1_TRIAGE_CACHE = TTLLRUCache(max_entries=128, default_ttl_seconds=60.0)
+
+
+def get_triage_cache() -> TTLLRUCache:
+    """Return shared lightweight TTL cache for idempotent System 1 prompt triage."""
+    return _SYS1_TRIAGE_CACHE
 
 
 def is_decision_model(model_name: str) -> bool:

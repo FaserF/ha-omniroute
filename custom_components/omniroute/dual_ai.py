@@ -76,12 +76,14 @@ from .dual_ai_helpers import (
     execute_llm_tool,
     extract_light_attributes,
     format_llm_tools,
+    get_triage_cache,
     is_decision_model,
     is_entity_exposed,
     normalize_text,
     resolve_context,
     strip_thinking,
 )
+from .omniroute_spec_helpers import parse_llm_json
 
 # Re-exported for compatibility with tests and sibling modules
 __all__ = [
@@ -193,6 +195,12 @@ async def _call_sys1_chat(
 ) -> str:
     """Route via OmniRoute /v1/chat/completions and match output to choices."""
     choice_list = "\n".join(f"- {c}" for c in choices)
+    cache_key = ""
+    if temperature == 0.0:
+        cache_key = json.dumps([model, sys_prompt, user_text, choices], ensure_ascii=False)
+        cached = get_triage_cache().get(cache_key)
+        if isinstance(cached, str) and cached:
+            return cached
     messages = [
         {
             "role": "system",
@@ -218,13 +226,18 @@ async def _call_sys1_chat(
             ((resp.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
         )
     ).strip()
+    decision = "CHAT"
     if raw in choices:
-        return raw
-    raw_lower = raw.lower()
-    for c in choices:
-        if c.lower() == raw_lower or c.lower() in raw_lower:
-            return c
-    return "CHAT"
+        decision = raw
+    else:
+        raw_lower = raw.lower()
+        for c in choices:
+            if c.lower() == raw_lower or c.lower() in raw_lower:
+                decision = c
+                break
+    if cache_key:
+        get_triage_cache().set(cache_key, decision)
+    return decision
 
 
 async def _call_sys2(
@@ -354,10 +367,8 @@ async def _execute_routed_action(
                 1.0,
                 256,
             )
-            cleaned = re.sub(r"^```(?:json)?|```$", "", raw_params.strip()).strip()
-            svc_vars = json.loads(cleaned) if cleaned else {}
-            if not isinstance(svc_vars, dict):
-                svc_vars = {}
+            parsed_vars = parse_llm_json(raw_params, default={})
+            svc_vars = parsed_vars if isinstance(parsed_vars, dict) else {}
             svc_name = entity_id.split(".", 1)[1]
             await hass.services.async_call("script", svc_name, svc_vars, blocking=True)
             return {

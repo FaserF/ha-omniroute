@@ -11,6 +11,11 @@ import aiohttp
 
 from .client import CannotConnect, InvalidAuth, ModelNotFoundError, OmniRouteError
 from .const import LOGGER
+from .omniroute_spec_helpers import (
+    DEFAULT_MAX_RETRIES_PER_MODEL,
+    RETRY_STATUS_CODES,
+    compute_backoff_seconds,
+)
 
 
 class _OmniRouteClientPart1Mixin:
@@ -35,29 +40,63 @@ class _OmniRouteClientPart1Mixin:
         operation: str,
         model_for_404: str | None = None,
     ) -> dict[str, Any]:
-        """POST JSON payload and return parsed response with uniform error mapping."""
+        """POST JSON payload with Retry-After backoff and uniform error mapping."""
         headers = self._get_headers()
         headers["Content-Type"] = "application/json"
-        try:
-            async with asyncio.timeout(self._timeout):
-                async with self._session.post(
-                    url, headers=headers, json=payload
-                ) as resp:
-                    if resp.status == 401:
-                        raise InvalidAuth("Invalid authentication token")
-                    if resp.status == 404 and model_for_404 is not None:
-                        raise ModelNotFoundError(f"Model '{model_for_404}' not found")
-                    if resp.status != 200:
-                        raise OmniRouteError(
-                            f"HTTP {resp.status} during {operation}: {await resp.text()}"
-                        )
-                    return await resp.json()
-        except (TimeoutError, aiohttp.ClientError) as err:
-            raise CannotConnect(f"Connection error during {operation}: {err}") from err
-        except (InvalidAuth, ModelNotFoundError, OmniRouteError):
-            raise
-        except Exception as err:
-            raise OmniRouteError(f"Unexpected error during {operation}: {err}") from err
+        for attempt in range(DEFAULT_MAX_RETRIES_PER_MODEL + 1):
+            try:
+                async with asyncio.timeout(self._timeout):
+                    async with self._session.post(
+                        url, headers=headers, json=payload
+                    ) as resp:
+                        if resp.status == 401:
+                            raise InvalidAuth("Invalid authentication token")
+                        if resp.status == 404 and model_for_404 is not None:
+                            raise ModelNotFoundError(
+                                f"Model '{model_for_404}' not found"
+                            )
+                        if (
+                            resp.status in RETRY_STATUS_CODES
+                            and attempt < DEFAULT_MAX_RETRIES_PER_MODEL
+                        ):
+                            resp_headers = getattr(resp, "headers", None)
+                            retry_after = (
+                                resp_headers.get("Retry-After")
+                                if resp_headers is not None
+                                and hasattr(resp_headers, "get")
+                                else None
+                            )
+                            delay = compute_backoff_seconds(
+                                attempt, retry_after_header=retry_after
+                            )
+                            LOGGER.debug(
+                                "Retrying %s after HTTP %s in %.2fs (attempt %d)",
+                                operation,
+                                resp.status,
+                                delay,
+                                attempt + 1,
+                            )
+                            await asyncio.sleep(delay)
+                            continue
+                        if resp.status != 200:
+                            raise OmniRouteError(
+                                f"HTTP {resp.status} during {operation}: {await resp.text()}"
+                            )
+                        return await resp.json()
+            except (TimeoutError, aiohttp.ClientError) as err:
+                if attempt < DEFAULT_MAX_RETRIES_PER_MODEL:
+                    await asyncio.sleep(compute_backoff_seconds(attempt))
+                    continue
+                raise CannotConnect(
+                    f"Connection error during {operation}: {err}"
+                ) from err
+            except (InvalidAuth, ModelNotFoundError, OmniRouteError):
+                raise
+            except Exception as err:
+                raise OmniRouteError(
+                    f"Unexpected error during {operation}: {err}"
+                ) from err
+        raise OmniRouteError(f"Exhausted retries during {operation}")
 
     async def async_chat_completion(
         self,
