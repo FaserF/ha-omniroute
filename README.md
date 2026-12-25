@@ -1,14 +1,14 @@
 <!-- readme:header-start -->
 <!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=03a9f4&height=200&section=header&text=OmniRoute&fontSize=44&fontColor=ffffff&fontAlignY=40&desc=Home%20Assistant%20custom%20integration%20for%20OmniRoute%20and%20Hermes%20AI%20%28Conversation%2C%20AI%20Task%2C%20T...&descAlignY=68&descSize=18" alt="OmniRoute Banner" width="100%">
+  <img src="https://opengraph.githubassets.com/1/FaserF/ha-omniroute" alt="OmniRoute Banner" width="100%">
 </p>
 <!-- ha-marketplace:exclude-end -->
 
 # OmniRoute
 
 <!-- ha-marketplace:exclude-start -->
-[![CI](https://github.com/FaserF/ha-omniroute/actions/workflows/ci.yml/badge.svg)](https://github.com/FaserF/ha-omniroute/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/ha-omniroute/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/ha-omniroute/actions/workflows/ci.yml)
 [![Downloads (Current release)](https://img.shields.io/github/downloads/FaserF/ha-omniroute/latest/omniroute.zip?label=Downloads%20(Current%20release)&style=flat-square)](https://github.com/FaserF/ha-omniroute/releases)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/ha-omniroute?style=flat-square)](https://github.com/FaserF/ha-omniroute/releases)
 [![License](https://img.shields.io/github/license/FaserF/ha-omniroute.svg?style=flat-square)](LICENSE)
@@ -21,10 +21,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 
 ## 🧭 Quick Links
 
-| | | | |
-| :--- | :--- | :--- | :--- |
-| [📖 Docs](https://faserf.github.io/ha-omniroute/) | [✨ Features](#-features) | [📦 Installation](#-installation) | [🐛 Issues](https://github.com/FaserF/ha-omniroute/issues) |
-| [🏠 All HA Projects](https://fabiseitz.de/ha) | [🤝 Contributing](#-contributing) | [❤️ Support](#-support-this-project) | [📄 License](#-license) |
+[📖 Docs](https://faserf.github.io/ha-omniroute/) · [✨ Features](#-features) · [📦 Installation](#-installation) · [🐛 Issues](https://github.com/FaserF/ha-omniroute/issues) · [🏠 All HA Projects](https://fabiseitz.de/ha) · [🤝 Contributing](#-contributing) · [❤️ Support](#-support-this-project) · [📄 License](#-license)
 <!-- readme:header-end -->
 
 <!-- readme:docs-start -->
@@ -109,7 +106,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 
 | Connector | Protocol | Integration |
 | :--- | :--- | :--- |
-| **OmniRoute** | `auto-discovery` | Unified LLM routing upstream |
+| **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
 
 ## 🛠️ Troubleshooting
 
