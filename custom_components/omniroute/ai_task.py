@@ -9,6 +9,7 @@ import time
 from datetime import UTC, datetime
 from typing import Any
 
+import aiohttp
 from homeassistant.components.ai_task import (
     AITaskEntity,
     AITaskEntityFeature,
@@ -310,7 +311,9 @@ class OmniRouteAITaskEntity(
             mime_type = header[5:] or "image/png"
             image_bytes = base64.b64decode(b64_payload)
         elif first.startswith(("http://", "https://")):
-            async with self.client._session.get(first) as resp:
+            async with self.client._session.get(
+                first, timeout=aiohttp.ClientTimeout(total=60)
+            ) as resp:
                 if resp.status == 200:
                     image_bytes = await resp.read()
                     ct = resp.headers.get("Content-Type")

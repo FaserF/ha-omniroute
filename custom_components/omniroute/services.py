@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+import aiohttp
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 from homeassistant.core import (
@@ -185,7 +186,9 @@ def async_setup_services(hass: HomeAssistant) -> None:
                     _LOGGER.debug("Could not decode base64 image: %s", b64_err)
             elif first.startswith("http://") or first.startswith("https://"):
                 try:
-                    async with client._session.get(first) as img_resp:
+                    async with client._session.get(
+                        first, timeout=aiohttp.ClientTimeout(total=60)
+                    ) as img_resp:
                         if img_resp.status == 200:
                             img_bytes = await img_resp.read()
                 except Exception as http_err:
