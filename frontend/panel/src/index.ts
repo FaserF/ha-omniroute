@@ -128,8 +128,6 @@ export class HaIntegrationPanel extends HaPanelBase {
       onRefreshModels: (snap) => this._handleRefreshModels(snap),
       onFlushCache: (snap) => this._handleFlushCache(snap),
       onGenerateBriefing: (snap) => this._handleGenerateBriefing(snap),
-      onSelectCascade: (snap, opt) => this._handleSelectCascade(snap, opt),
-      onToggleCompression: (snap) => this._handleToggleCompression(snap),
       onOpenGateway: () => {
         this._tab = "custom";
         this._subTab = "gateway";

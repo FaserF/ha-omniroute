@@ -17,8 +17,6 @@ export interface OmniRouteActionHandlers {
   onRefreshModels: (snap: OmniRouteSnapshot) => void;
   onFlushCache: (snap: OmniRouteSnapshot) => void;
   onGenerateBriefing: (snap: OmniRouteSnapshot) => void;
-  onSelectCascade: (snap: OmniRouteSnapshot, option: string) => void;
-  onToggleCompression: (snap: OmniRouteSnapshot) => void;
   onOpenGateway: () => void;
 }
 
@@ -70,7 +68,7 @@ function renderSummaryHeader(
         </div>
       </div>
 
-      <div class="or-kpi-grid">
+      <div class="or-kpi-grid or-kpi-grid-6">
         ${renderBentoKpiCard({
           label: "Latency",
           value: snap.latencyText,

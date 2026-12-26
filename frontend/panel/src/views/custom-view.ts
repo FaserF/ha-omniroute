@@ -218,6 +218,7 @@ function renderRoutesTab(
             </div>
             <button
               class="or-btn ${snap.tokenCompressionOn ? "or-btn-primary" : ""}"
+              aria-pressed=${snap.tokenCompressionOn ? "true" : "false"}
               ?disabled=${!snap.controlIds.compressionSwitch || busyAction !== null}
               @click=${() => handlers.onToggleCompression(snap)}
             >

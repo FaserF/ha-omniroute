@@ -16,6 +16,14 @@ export const omniroutePanelStyles = css`
     .or-kpi-grid {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
+    .or-kpi-grid.or-kpi-grid-6 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1360px) {
+    .or-kpi-grid.or-kpi-grid-6 {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
   }
 
   .or-two-col {
@@ -221,11 +229,21 @@ export const omniroutePanelStyles = css`
   }
 
   @media (max-width: 640px) {
-    .or-kpi-grid {
+    .or-kpi-grid,
+    .or-kpi-grid.or-kpi-grid-6 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .or-actions-row .or-btn {
       flex: 1 1 140px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .or-btn {
+      transition: none;
+    }
+    .or-btn:active:not(:disabled) {
+      transform: none;
     }
   }
 `;

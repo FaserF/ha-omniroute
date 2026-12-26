@@ -95,7 +95,7 @@ describe("ha-omniroute", () => {
     };
     const ids = Object.keys(hass.states ?? {});
     const snap = extractOmniRouteSnapshot(hass, makeOverviewState(ids));
-    expect(snap).not.toBeNull();
+    expect(snap !== null).toBe(true);
     expect(snap?.connected).toBe(true);
     expect(snap?.activeCascadesCount).toBe(2);
     expect(snap?.modelsCount).toBe(14);
@@ -103,8 +103,8 @@ describe("ha-omniroute", () => {
     expect(snap?.dailyCost).toBe(1.25);
     expect(snap?.tokenCompressionOn).toBe(true);
     expect(snap?.errorRatePct).toBe(20);
-    expect(snap?.dailyCostText).not.toContain("NaN");
-    expect(snap?.dailyTokensText).not.toContain("NaN");
+    expect(snap?.dailyCostText.includes("NaN")).toBe(false);
+    expect(snap?.dailyTokensText.includes("NaN")).toBe(false);
     expect(snap?.latencyText).toBe("145 ms");
     expect(snap?.errorRateText).toBe("20%");
     expect(snap?.entities.length).toBe(ids.length);
