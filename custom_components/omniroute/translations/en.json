@@ -7,6 +7,10 @@
         "data": {
           "api_url": "API URL",
           "api_key": "API Key (optional)"
+        },
+        "data_description": {
+          "api_url": "Base URL of your OmniRoute gateway endpoint including /v1 (e.g. http://omniroute:20128/v1).",
+          "api_key": "Optional Bearer token used to authenticate requests against your OmniRoute gateway."
         }
       },
       "privacy": {
@@ -16,6 +20,23 @@
           "privacy_accepted": "I understand and accept this data processing",
           "sentinel_issues_opt_in": "Optional: Share redacted error & diagnostic reports via HA Sentinel",
           "sentinel_analytics_opt_in": "Optional: Share anonymous usage counters via HA Sentinel"
+        },
+        "data_description": {
+          "privacy_accepted": "Confirm that you understand how OmniRoute processes and stores integration data before setup completes.",
+          "sentinel_issues_opt_in": "When enabled, redacted error diagnostics may be forwarded to HA Sentinel for faster issue triage.",
+          "sentinel_analytics_opt_in": "When enabled, anonymous aggregated usage counters (no prompts or secrets) are shared via HA Sentinel."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure OmniRoute",
+        "description": "Update the API endpoint URL or optional API key. Leave the API key blank to keep the saved key.",
+        "data": {
+          "api_url": "API URL",
+          "api_key": "API Key (optional)"
+        },
+        "data_description": {
+          "api_url": "Base URL of your OmniRoute gateway endpoint including /v1 (e.g. http://omniroute:20128/v1).",
+          "api_key": "Optional Bearer token used to authenticate requests against your OmniRoute gateway."
         }
       }
     },
@@ -91,8 +112,47 @@
             "description": "Optional GitHub API token for higher rate limits (5,000 req/h). If HA Sentinel is installed and connected to GitHub, it is used automatically.",
             "data": {
               "github_token": "GitHub Personal Access Token (optional override)"
+            },
+            "data_description": {
+              "github_token": "Optional GitHub Personal Access Token to raise API rate limits when HA Sentinel is not configured."
             }
           }
+        },
+        "data_description": {
+          "chat_model": "Model or cascade alias used for Home Assistant Assist conversations.",
+          "prompt": "System prompt instructions prepended to Assist conversation requests (supports Jinja templates).",
+          "temperature": "Sampling creativity for Assist responses (0.0 deterministic, 2.0 very creative).",
+          "top_p": "Nucleus sampling cutoff controlling token probability mass for Assist responses.",
+          "max_tokens": "Maximum number of tokens generated per Assist response.",
+          "ai_task_model": "Model or cascade alias used by the AI Task entity and service.",
+          "ai_task_prompt": "Default system instructions for AI Task reasoning and structured output generation.",
+          "ai_task_temperature": "Sampling temperature for AI Task requests (lower values improve structured output reliability).",
+          "ai_task_max_tokens": "Maximum number of tokens generated per AI Task execution.",
+          "scan_interval": "Seconds between background health, model, and quota polling cycles (15–3600).",
+          "dual_ai_enabled": "Enable two-stage routing: a fast System 1 router picks device actions and System 2 handles replies.",
+          "sys1_model": "Fast model or cascade alias used for System 1 intent and device-action routing.",
+          "sys2_model": "Capable model or cascade alias used for System 2 answers and natural spoken summaries.",
+          "sys1_prompt": "Router prompt template for System 1 (supports {room}, {device}, and {time} placeholders).",
+          "sys2_prompt": "Responder prompt template for System 2 (supports {room}, {device}, and {time} placeholders).",
+          "sys1_temperature": "Sampling temperature for System 1 routing (0.0 recommended for deterministic choice caching).",
+          "sys1_max_tokens": "Maximum tokens allowed for the System 1 routing response.",
+          "sys1_timeout": "Timeout in seconds before System 1 falls back to CHAT mode.",
+          "dual_ai_exposed_only": "Restrict System 1 device actions strictly to entities exposed to Home Assistant Assist.",
+          "dual_ai_granularity": "Action set exposed per device (Full: on/off/toggle, Compact: on/off, State-aware: opposite action).",
+          "dual_ai_max_choices": "Upper limit on candidate choices sent to System 1 (capped at 255 for Decisions API compatibility).",
+          "decisions_api_enabled": "Automatically use the OpenRouter-compatible Decisions API when a decision model is selected.",
+          "decisions_api_url": "Optional custom OpenRouter-compatible /api/alpha/decisions endpoint URL.",
+          "decisions_api_key": "Optional API key for authenticating against the custom Decisions API endpoint.",
+          "llm_hass_api": "Home Assistant LLM/MCP tool APIs exposed to System 2 during general CHAT turns.",
+          "briefing_enabled": "Generate periodic AI Home Briefings summarizing live status, anomalies, and suggested actions.",
+          "briefing_mode": "Trigger mode for briefing updates: manual only, UI open with cooldown, smart habit schedule, or both.",
+          "briefing_cooldown_minutes": "Minimum minutes between automatic briefing refreshes to limit token consumption.",
+          "briefing_model": "Model or cascade alias used to generate Home Briefings.",
+          "briefing_language": "Output language code for briefings (e.g. 'en', 'de', or 'auto' to match Home Assistant).",
+          "briefing_max_entities": "Maximum number of live entities included in the briefing context snapshot.",
+          "briefing_include_domains": "Home Assistant entity domains included when building the Home Briefing snapshot.",
+          "briefing_custom_focus": "Optional instructions highlighting topics to prioritize in every Home Briefing.",
+          "briefing_habit_learning": "Learn local usage patterns (hours and actions) to prioritize relevant briefing cards."
         }
       }
     }

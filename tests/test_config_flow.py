@@ -144,3 +144,62 @@ async def test_options_flow(hass, mock_config_entry):
     )
     assert save_result["type"] == "create_entry"
     assert save_result["data"][CONF_CHAT_MODEL] == "fast-cascade"
+
+
+@pytest.mark.asyncio
+async def test_flow_reconfigure_form_and_success(hass, mock_config_entry):
+    """Test reconfigure step renders pre-filled form and updates entry."""
+    mock_config_entry.add_to_hass(hass)
+    flow = OmniRouteConfigFlow()
+    flow.hass = hass
+    flow.context = {"source": "reconfigure", "entry_id": mock_config_entry.entry_id}
+    flow._get_reconfigure_entry = lambda: mock_config_entry  # type: ignore[method-assign]
+
+    form = await flow.async_step_reconfigure()
+    assert form["type"] == "form"
+    assert form["step_id"] == "reconfigure"
+
+    with patch(
+        "custom_components.omniroute.config_flow.OmniRouteClient.async_get_models",
+        new_callable=AsyncMock,
+        return_value=["chat-cascade"],
+    ):
+        result = await flow.async_step_reconfigure(
+            {
+                CONF_API_URL: "http://omniroute:20128/v1",
+                CONF_API_KEY: "",
+            }
+        )
+    assert result["type"] == "abort"
+    assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.data[CONF_API_KEY] == "test-key-123"
+
+
+@pytest.mark.asyncio
+async def test_flow_reconfigure_errors(hass, mock_config_entry):
+    """Test reconfigure step surfaces connection and auth errors."""
+    mock_config_entry.add_to_hass(hass)
+    flow = OmniRouteConfigFlow()
+    flow.hass = hass
+    flow.context = {"source": "reconfigure", "entry_id": mock_config_entry.entry_id}
+    flow._get_reconfigure_entry = lambda: mock_config_entry  # type: ignore[method-assign]
+
+    with patch(
+        "custom_components.omniroute.config_flow.OmniRouteClient.async_get_models",
+        side_effect=CannotConnect("Offline"),
+    ):
+        res = await flow.async_step_reconfigure(
+            {CONF_API_URL: "http://omniroute:20128/v1"}
+        )
+    assert res["type"] == "form"
+    assert res["errors"]["base"] == "cannot_connect"
+
+    with patch(
+        "custom_components.omniroute.config_flow.OmniRouteClient.async_get_models",
+        side_effect=InvalidAuth("Bad key"),
+    ):
+        res = await flow.async_step_reconfigure(
+            {CONF_API_URL: "http://omniroute:20128/v1", CONF_API_KEY: "bad"}
+        )
+    assert res["type"] == "form"
+    assert res["errors"]["base"] == "invalid_auth"

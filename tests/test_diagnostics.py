@@ -51,7 +51,10 @@ async def test_diagnostics_dump(hass, mock_config_entry):
 
     # Verify secret redaction
     assert diag["entry"]["data"]["api_key"] == "**REDACTED**"
+    assert diag["entry"]["data"]["api_url"] == "**REDACTED**"
     assert diag["client"]["has_api_key"] is True
+    assert diag["client"]["v1_url"] == "**REDACTED**"
+    assert diag["client"]["root_url"] == "**REDACTED**"
     assert "super-secret-key" not in str(diag)
 
     # Verify coordinator data

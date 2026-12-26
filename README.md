@@ -48,7 +48,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 
 ## 📋 Prerequisites
 
-- Home Assistant `2025.1.0+`
+- Home Assistant `2026.12.0+`
 - HACS / Home Assistant Marketplace (recommended) or manual copy
 
 ## 🚀 Quickstart
@@ -113,13 +113,13 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 
 ## 🛠️ Troubleshooting
 
-- `cannot_connect`: Failed to connect to OmniRoute. Check your network or URL.
-- `invalid_auth`: Invalid authentication credentials.
-- `invalid_url`: Invalid URL format.
+- `cannot_connect`: Failed to connect to OmniRoute. Verify the `api_url` (including `/v1`), confirm the gateway container/service is reachable from Home Assistant, and check firewall or reverse-proxy rules.
+- `invalid_auth`: Invalid authentication credentials. Regenerate or verify your `api_key` in OmniRoute and re-authenticate via **Settings → Devices & Services → OmniRoute → Reconfigure**.
+- `invalid_url`: Invalid URL format. Use a full URL such as `http://host:20128/v1` or `https://your-gateway/v1`.
 - `no_results`: No matching results found. Please adjust your search.
 - `privacy_required`: Please confirm the data processing notice to continue.
-- `timeout`: Connection timed out. Please try again.
-- `unknown`: Unexpected error occurred.
+- `timeout`: Connection timed out. Confirm network latency/DNS resolution and retry, or increase `sys1_timeout` for slower routing models.
+- `unknown`: Unexpected error occurred. Enable debug logging for `custom_components.omniroute` and inspect Home Assistant logs.
 
 <!-- readme:auto-end -->
 

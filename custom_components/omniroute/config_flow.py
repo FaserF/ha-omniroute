@@ -95,6 +95,63 @@ class OmniRouteConfigFlow(BaseConfigFlow, domain=DOMAIN):
         """Handle reauthorization request."""
         return await self.async_step_user()
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Handle reconfiguration of endpoint URL and API key."""
+        errors: dict[str, str] = {}
+        entry = self._get_reconfigure_entry()
+
+        if user_input is not None:
+            api_url = user_input[CONF_API_URL].rstrip("/")
+            api_key = user_input.get(CONF_API_KEY)
+            if api_key is None or api_key == "":
+                api_key = entry.data.get(CONF_API_KEY)
+
+            session = aiohttp_client.async_get_clientsession(self.hass)
+            client = OmniRouteClient(session=session, api_url=api_url, api_key=api_key)
+
+            try:
+                await client.async_get_models()
+            except InvalidAuth:
+                errors["base"] = "invalid_auth"
+            except CannotConnect:
+                errors["base"] = "cannot_connect"
+            except OmniRouteError as err:
+                LOGGER.error("OmniRoute error during reconfigure: %s", err)
+                errors["base"] = "cannot_connect"
+            except Exception as exc:  # noqa: BLE001
+                LOGGER.exception("Unexpected exception during reconfigure: %s", exc)
+                errors["base"] = "unknown"
+            else:
+                if api_url.lower() != (entry.unique_id or "").lower():
+                    await self.async_set_unique_id(api_url.lower())
+                    self._abort_if_unique_id_configured()
+                data_updates: dict[str, Any] = {CONF_API_URL: api_url}
+                if CONF_API_KEY in user_input and user_input[CONF_API_KEY]:
+                    data_updates[CONF_API_KEY] = user_input[CONF_API_KEY]
+                elif api_key is not None:
+                    data_updates[CONF_API_KEY] = api_key
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data_updates=data_updates,
+                )
+
+        reconfigure_schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_API_URL,
+                    default=entry.data.get(CONF_API_URL, DEFAULT_API_URL),
+                ): build_url_selector(),
+                vol.Optional(CONF_API_KEY): build_password_selector(),
+            }
+        )
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=reconfigure_schema,
+            errors=errors,
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(

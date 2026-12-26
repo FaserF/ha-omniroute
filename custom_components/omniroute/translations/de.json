@@ -7,6 +7,10 @@
         "data": {
           "api_url": "API-URL",
           "api_key": "API-Schlüssel (optional)"
+        },
+        "data_description": {
+          "api_url": "Basis-URL deines OmniRoute-Gateways inklusive /v1 (z. B. http://omniroute:20128/v1).",
+          "api_key": "Optionales Bearer-Token zur Authentifizierung am OmniRoute-Gateway."
         }
       },
       "privacy": {
@@ -16,6 +20,23 @@
           "privacy_accepted": "Ich habe die Datenverarbeitung verstanden und akzeptiere sie",
           "sentinel_issues_opt_in": "Optional: Geschwärzte Fehler- & Diagnoseberichte über HA Sentinel teilen",
           "sentinel_analytics_opt_in": "Optional: Anonyme Nutzungszähler über HA Sentinel teilen"
+        },
+        "data_description": {
+          "privacy_accepted": "Bestätige vor Abschluss der Einrichtung, dass du die Datenverarbeitung und Speicherung verstanden hast.",
+          "sentinel_issues_opt_in": "Falls aktiviert, werden geschwärzte Fehlerdiagnosen zur schnelleren Analyse an HA Sentinel gesendet.",
+          "sentinel_analytics_opt_in": "Falls aktiviert, werden anonyme Nutzungszähler (ohne Prompts oder Secrets) über HA Sentinel geteilt."
+        }
+      },
+      "reconfigure": {
+        "title": "OmniRoute neu konfigurieren",
+        "description": "Aktualisiere die API-Endpunkt-URL oder den optionalen API-Schlüssel. Lasse den API-Schlüssel leer, um den gespeicherten Wert beizubehalten.",
+        "data": {
+          "api_url": "API-URL",
+          "api_key": "API-Schlüssel (optional)"
+        },
+        "data_description": {
+          "api_url": "Basis-URL deines OmniRoute-Gateways inklusive /v1 (z. B. http://omniroute:20128/v1).",
+          "api_key": "Optionales Bearer-Token zur Authentifizierung am OmniRoute-Gateway."
         }
       }
     },
@@ -91,8 +112,47 @@
             "description": "Optionaler GitHub-API-Token für höhere Limits (5.000 Anfr./h). Wenn HA Sentinel installiert und mit GitHub verbunden ist, wird es automatisch genutzt.",
             "data": {
               "github_token": "GitHub Personal Access Token (optionales Override)"
+            },
+            "data_description": {
+              "github_token": "Optionales GitHub Personal Access Token für höhere API-Limits ohne HA Sentinel."
             }
           }
+        },
+        "data_description": {
+          "chat_model": "Modell oder Kaskaden-Alias für Home Assistant Assist-Konversationen.",
+          "prompt": "System-Prompt für Assist-Anfragen (unterstützt Jinja-Vorlagen).",
+          "temperature": "Sampling-Temperatur für Assist-Antworten (0.0 deterministisch, 2.0 sehr kreativ).",
+          "top_p": "Nucleus-Sampling-Grenzwert für die Token-Auswahl bei Assist-Antworten.",
+          "max_tokens": "Maximale Anzahl an generierten Tokens pro Assist-Antwort.",
+          "ai_task_model": "Modell oder Kaskaden-Alias für die AI-Task-Entität und den zugehörigen Dienst.",
+          "ai_task_prompt": "Standard-Systemanweisungen für AI-Task-Analysen und strukturierte Ausgaben.",
+          "ai_task_temperature": "Sampling-Temperatur für AI-Task-Anfragen (niedrigere Werte erhöhen die Strukturtreue).",
+          "ai_task_max_tokens": "Maximale Anzahl an Tokens pro AI-Task-Ausführung.",
+          "scan_interval": "Sekunden zwischen Hintergrund-Abfragen für Status, Modelle und Kontingente (15–3600).",
+          "dual_ai_enabled": "Zweistufiges Routing aktivieren: System 1 wählt Geräteaktionen, System 2 formuliert Antworten.",
+          "sys1_model": "Schnelles Modell oder Kaskaden-Alias für das System-1-Intent- und Aktions-Routing.",
+          "sys2_model": "Leistungsfähiges Modell oder Kaskaden-Alias für System-2-Antworten und Zusammenfassungen.",
+          "sys1_prompt": "Router-Prompt-Vorlage für System 1 (unterstützt {room}, {device} und {time}).",
+          "sys2_prompt": "Antwort-Prompt-Vorlage für System 2 (unterstützt {room}, {device} und {time}).",
+          "sys1_temperature": "Sampling-Temperatur für System 1 (0.0 empfohlen für deterministisches Caching).",
+          "sys1_max_tokens": "Maximale Anzahl an Tokens für die System-1-Routing-Antwort.",
+          "sys1_timeout": "Timeout in Sekunden, bevor System 1 auf den CHAT-Modus zurückfällt.",
+          "dual_ai_exposed_only": "Beschränkt System-1-Geräteaktionen auf Entitäten, die für Assist freigegeben sind.",
+          "dual_ai_granularity": "Aktionen pro Gerät (Voll: Ein/Aus/Umschalten, Kompakt: Ein/Aus, Statusabhängig: Gegenaktion).",
+          "dual_ai_max_choices": "Obergrenze für Auswahloptionen an System 1 (max. 255 für Decisions-API-Kompatibilität).",
+          "decisions_api_enabled": "Nutzt automatisch die OpenRouter-kompatible Decisions API bei passenden Entscheidungsmodellen.",
+          "decisions_api_url": "Optionale benutzerdefinierte /api/alpha/decisions-Endpunkt-URL.",
+          "decisions_api_key": "Optionaler API-Schlüssel für den benutzerdefinierten Decisions-API-Endpunkt.",
+          "llm_hass_api": "Home-Assistant-LLM-/MCP-Tool-APIs, die System 2 bei allgemeinen CHAT-Anfragen nutzen darf.",
+          "briefing_enabled": "Erstellt regelmäßig KI-Home-Briefings mit Status, Anomalien und Aktionsvorschlägen.",
+          "briefing_mode": "Aktualisierungsmodus: manuell, beim Öffnen der UI mit Abklingzeit, Gewohnheiten oder beides.",
+          "briefing_cooldown_minutes": "Mindestabstand in Minuten zwischen automatischen Briefing-Aktualisierungen.",
+          "briefing_model": "Modell oder Kaskaden-Alias für die Erstellung von Home Briefings.",
+          "briefing_language": "Ausgabesprache für Briefings (z. B. 'de', 'en' oder 'auto' passend zu Home Assistant).",
+          "briefing_max_entities": "Maximale Anzahl an Live-Entitäten im Kontext-Snapshot des Briefings.",
+          "briefing_include_domains": "Einbezogene Home-Assistant-Domains beim Aufbau des Briefing-Snapshots.",
+          "briefing_custom_focus": "Optionale Hinweise, welche Themen in jedem Home Briefing priorisiert werden sollen.",
+          "briefing_habit_learning": "Lernt lokale Nutzungsmuster (Uhrzeiten und Aktionen) zur Priorisierung von Briefing-Karten."
         }
       }
     }

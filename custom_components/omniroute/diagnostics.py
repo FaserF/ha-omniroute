@@ -13,6 +13,9 @@ from homeassistant.helpers import entity_registry as er
 
 from .const import (
     CONF_API_KEY,
+    CONF_API_URL,
+    CONF_DECISIONS_API_KEY,
+    CONF_DECISIONS_API_URL,
     DATA_CLIENT,
     DATA_COORDINATOR,
     DEFAULT_MANUFACTURER,
@@ -23,7 +26,12 @@ from .coordinator import OmniRouteDataUpdateCoordinator
 
 TO_REDACT = {
     CONF_API_KEY,
+    CONF_API_URL,
+    CONF_DECISIONS_API_KEY,
+    CONF_DECISIONS_API_URL,
     "api_key",
+    "api_url",
+    "configuration_url",
     "token",
     "access_token",
     "refresh_token",
@@ -106,15 +114,18 @@ async def async_get_config_entry_diagnostics(
     devices: list[dict[str, Any]] = []
     for dev in dr.async_entries_for_config_entry(device_registry, entry.entry_id):
         devices.append(
-            {
-                "id": dev.id,
-                "name": dev.name,
-                "identifiers": [list(ident) for ident in dev.identifiers],
-                "manufacturer": dev.manufacturer or DEFAULT_MANUFACTURER,
-                "model": dev.model or DEFAULT_MODEL,
-                "sw_version": dev.sw_version,
-                "configuration_url": dev.configuration_url,
-            }
+            async_redact_data(
+                {
+                    "id": dev.id,
+                    "name": dev.name,
+                    "identifiers": [list(ident) for ident in dev.identifiers],
+                    "manufacturer": dev.manufacturer or DEFAULT_MANUFACTURER,
+                    "model": dev.model or DEFAULT_MODEL,
+                    "sw_version": dev.sw_version,
+                    "configuration_url": dev.configuration_url,
+                },
+                TO_REDACT,
+            )
         )
     diag["devices"] = devices
 
