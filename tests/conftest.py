@@ -340,6 +340,7 @@ ha_const.Platform = types.SimpleNamespace(
     SELECT="select",
     SWITCH="switch",
     IMAGE="image",
+    UPDATE="update",
 )
 ha_const.CONF_NAME = "name"
 ha_const.EntityCategory = types.SimpleNamespace(
