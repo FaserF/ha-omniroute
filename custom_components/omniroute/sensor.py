@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -339,6 +340,9 @@ class OmniRouteHomeBriefingSensor(
         self.async_write_ha_state()
 
 
+_CONTEXT_CACHE_TTL_S = 10.0
+
+
 class OmniRouteContextPhaseSensor(
     CoordinatorEntity[OmniRouteDataUpdateCoordinator], SensorEntity
 ):
@@ -360,12 +364,32 @@ class OmniRouteContextPhaseSensor(
         self._attr_unique_id = f"{entry.entry_id}_context_phase"
         sw_version = coordinator.data.get("version") if coordinator.data else None
         self._attr_device_info = get_device_info(entry, sw_version)
+        self._cached_phase: dict[str, Any] | None = None
+        self._cached_monotonic: float = 0.0
 
-    def _compute(self) -> dict[str, Any]:
+    def _compute(self, *, force: bool = False) -> dict[str, Any]:
         hass = self.hass or getattr(self.coordinator, "hass", None)
         if hass is None:
             return {"phase": "unknown", "layout_slots": []}
-        return compute_context_phase(hass)
+        now_mono = time.monotonic()
+        if (
+            not force
+            and self._cached_phase is not None
+            and (now_mono - self._cached_monotonic) < _CONTEXT_CACHE_TTL_S
+        ):
+            return self._cached_phase
+        self._cached_phase = compute_context_phase(hass)
+        self._cached_monotonic = now_mono
+        return self._cached_phase
+
+    def _handle_coordinator_update(self) -> None:
+        """Refresh cached context phase once per coordinator update."""
+        self._compute(force=True)
+        parent = getattr(super(), "_handle_coordinator_update", None)
+        if callable(parent):
+            parent()
+        else:
+            self.async_write_ha_state()
 
     @property
     def native_value(self) -> str:
@@ -376,5 +400,4 @@ class OmniRouteContextPhaseSensor(
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return boolean visibility flags and ordered layout slots."""
         data = self._compute()
-        data.pop("phase", None)
-        return data
+        return {k: v for k, v in data.items() if k != "phase"}

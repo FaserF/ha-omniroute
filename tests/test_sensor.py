@@ -1,6 +1,6 @@
 """Test OmniRoute sensor platform."""
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -13,6 +13,7 @@ from custom_components.omniroute.const import (
 from custom_components.omniroute.sensor import (
     SENSOR_DESCRIPTIONS,
     OmniRouteAutomationSuggestionsSensor,
+    OmniRouteContextPhaseSensor,
     OmniRouteSensor,
     async_setup_entry,
 )
@@ -150,3 +151,25 @@ def test_sensor_none_data(mock_config_entry):
 
     assert sensors_by_key["status"].native_value is None
     assert sensors_by_key["status"].extra_state_attributes is None
+
+
+def test_context_phase_sensor_caches_across_value_and_attrs(mock_config_entry):
+    """Ensure native_value and extra_state_attributes share one compute pass."""
+    mock_coord = MagicMock()
+    mock_coord.data = {"version": "1.2.3"}
+    mock_coord.hass = MagicMock()
+    sensor = OmniRouteContextPhaseSensor(mock_coord, mock_config_entry)
+    sensor.async_write_ha_state = MagicMock()
+
+    with patch(
+        "custom_components.omniroute.sensor.compute_context_phase",
+        return_value={"phase": "day_bright", "layout_slots": ["briefing", "weather"]},
+    ) as mock_compute:
+        assert sensor.native_value == "day_bright"
+        assert sensor.extra_state_attributes == {"layout_slots": ["briefing", "weather"]}
+        assert mock_compute.call_count == 1
+
+        sensor._handle_coordinator_update()
+        assert mock_compute.call_count == 2
+        assert sensor.native_value == "day_bright"
+        assert mock_compute.call_count == 2

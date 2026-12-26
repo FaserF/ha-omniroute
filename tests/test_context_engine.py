@@ -112,3 +112,41 @@ def test_night_and_morning_weekday_phases() -> None:
     assert res["phase"] == "morning_weekday"
     assert res["show_commute"] is True
     assert res["show_weather_forecast"] is True
+
+
+def test_skips_irrelevant_domains_and_hidden_entities() -> None:
+    """Ensure irrelevant domains bypass entity registry & attribute reads."""
+    ent_reg = MagicMock()
+    ent_reg.async_get.side_effect = lambda eid: (
+        SimpleNamespace(hidden_by="user", disabled_by=None)
+        if eid == "light.hidden"
+        else None
+    )
+
+    class GuardedState:
+        def __init__(self, entity_id: str, state: str) -> None:
+            self.entity_id = entity_id
+            self.state = state
+
+        @property
+        def attributes(self) -> dict:
+            raise AssertionError(f"attributes accessed on {self.entity_id}")
+
+    hass = _hass(
+        [
+            GuardedState("sensor.power_usage", "1234"),
+            GuardedState("automation.morning", "on"),
+            GuardedState("light.visible", "on"),
+            GuardedState("light.hidden", "on"),
+            _state("sun.sun", "above_horizon"),
+            _state("weather.home", "sunny", {"temperature": 21.0}),
+        ]
+    )
+    hass.data = {"entity_registry": ent_reg}
+
+    res = compute_context_phase(hass, now=datetime(2026, 12, 23, 13, 0, tzinfo=UTC))
+    assert res["lights_on_count"] == 1
+    assert res["temperature"] == 21.0
+    called_eids = [call.args[0] for call in ent_reg.async_get.call_args_list]
+    assert "sensor.power_usage" not in called_eids
+    assert "automation.morning" not in called_eids
