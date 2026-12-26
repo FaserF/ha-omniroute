@@ -150,6 +150,7 @@ PLATFORMS: Final[list[Platform | str]] = [
     Platform.SELECT,
     Platform.SWITCH,
     Platform.IMAGE,
+    Platform.UPDATE,
     PLATFORM_AI_TASK,
 ]
 
