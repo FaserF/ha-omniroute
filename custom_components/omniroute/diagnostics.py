@@ -48,6 +48,24 @@ TO_REDACT = {
     "ip_address",
 }
 
+ISSUE_KEYS_TO_REDACT: set[str] = {
+    "api_key",
+    "api_url",
+    "token",
+    "access_token",
+    "refresh_token",
+    "authorization",
+    "cookie",
+    "password",
+    "secret",
+    "email",
+    "host",
+    "url",
+    "ip_address",
+    "username",
+    "phone",
+}
+
 
 def _to_json_safe(obj: Any) -> Any:
     """Convert object to JSON safe representation."""
