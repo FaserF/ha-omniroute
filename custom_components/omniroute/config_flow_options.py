@@ -32,6 +32,7 @@ from .const import (
     CONF_DUAL_AI_MAX_CHOICES,
     CONF_LLM_HASS_API,
     CONF_MAX_TOKENS,
+    CONF_POSTGRES_URL,
     CONF_PROMPT,
     CONF_SCAN_INTERVAL,
     CONF_SYS1_MAX_TOKENS,
@@ -389,5 +390,11 @@ def build_options_schema(
                     CONF_BRIEFING_HABIT_LEARNING, DEFAULT_BRIEFING_HABIT_LEARNING
                 ),
             ): selector.BooleanSelector(),
+            vol.Optional(
+                CONF_POSTGRES_URL,
+                default=current_options.get(CONF_POSTGRES_URL, ""),
+            ): selector.TextSelector(
+                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+            ),
         }
     )

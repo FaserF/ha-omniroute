@@ -25,6 +25,7 @@ from .const import (
 from .coordinator import OmniRouteDataUpdateCoordinator
 from .frontend import async_setup_frontend
 from .helpers import set_integration_version
+from .pii_migration import async_sanitize_entry_and_registry
 from .services import async_setup_services, async_unload_services
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -39,6 +40,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up OmniRoute from a config entry."""
+    await async_sanitize_entry_and_registry(hass, entry, "OmniRoute")
     try:
         from homeassistant.loader import async_get_integration
 

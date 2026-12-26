@@ -28,6 +28,7 @@ from .briefing_pg import (  # noqa: E402
     async_load_habits_from_pg,
     async_sync_habits_to_pg,
     merge_habits,
+    sanitize_habit_actions,
 )
 from .client import OmniRouteClient  # noqa: E402
 from .const import (  # noqa: E402
@@ -100,12 +101,27 @@ class HomeBriefingManager:
         if isinstance(stored, dict):
             self._habits["hourly_opens"] = dict(stored.get("hourly_opens") or {})
             self._habits["actions"] = dict(stored.get("actions") or {})
-        remote = await async_load_habits_from_pg(self.entry_id)
+        opts = _get_entry_options(self.hass, self.entry_id)
+        remote = await async_load_habits_from_pg(
+            self.entry_id, hass=self.hass, options=opts
+        )
         if isinstance(remote, dict):
             merged = merge_habits(self._habits, remote)
             if merged != self._habits:
                 self._habits = merged
                 await self._store.async_save(self._habits)
+        ent_reg = _get_entity_registry(self.hass)
+        valid_ids = (
+            set(getattr(ent_reg, "entities", {}).keys())
+            if ent_reg is not None and isinstance(getattr(ent_reg, "entities", None), dict)
+            else None
+        )
+        clean_actions = sanitize_habit_actions(
+            self._habits.get("actions"), valid_entity_ids=valid_ids
+        )
+        if clean_actions != self._habits.get("actions"):
+            self._habits["actions"] = clean_actions
+            await self._store.async_save(self._habits)
         self._loaded = True
 
     async def async_record_open(self, *, now: datetime | None = None) -> None:
@@ -116,15 +132,25 @@ class HomeBriefingManager:
         opens = self._habits["hourly_opens"]
         opens[bucket] = int(opens.get(bucket, 0)) + 1
         await self._store.async_save(self._habits)
-        await async_sync_habits_to_pg(self.entry_id, self._habits)
+        opts = _get_entry_options(self.hass, self.entry_id)
+        await async_sync_habits_to_pg(
+            self.entry_id, self._habits, hass=self.hass, options=opts
+        )
 
     async def async_record_action(self, entity_id: str) -> None:
         """Record a frequently used entity action for habit-aware ranking."""
         await self.async_load()
+        clean = sanitize_habit_actions({entity_id: 1})
+        if not clean:
+            return
+        safe_eid = next(iter(clean))
         actions = self._habits["actions"]
-        actions[entity_id] = int(actions.get(entity_id, 0)) + 1
+        actions[safe_eid] = int(actions.get(safe_eid, 0)) + 1
         await self._store.async_save(self._habits)
-        await async_sync_habits_to_pg(self.entry_id, self._habits)
+        opts = _get_entry_options(self.hass, self.entry_id)
+        await async_sync_habits_to_pg(
+            self.entry_id, self._habits, hass=self.hass, options=opts
+        )
 
     def get_habit_summary(self) -> dict[str, Any]:
         """Return compact habit summary for LLM personalization."""

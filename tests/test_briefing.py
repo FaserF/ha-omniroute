@@ -98,6 +98,64 @@ def test_parse_briefing_response_handles_fenced_and_malformed_json() -> None:
     parsed = parse_briefing_response(raw)
     assert parsed["headline"] == "Alles ruhig"
     assert parsed["priority"] == "ok"
+
+
+def test_briefing_pg_dsn_precedence_and_sanitization(monkeypatch, tmp_path) -> None:
+    from custom_components.omniroute import briefing_pg
+
+    monkeypatch.setenv("POSTGRES_URL", "postgresql://env:pw@example.invalid/db")
+    assert (
+        briefing_pg.get_postgres_url(options={"postgres_url": "postgresql://opt:pw@example.invalid/db"})
+        == "postgresql://opt:pw@example.invalid/db"
+    )
+    rt = tmp_path / ".storage" / "infisical_runtime_secrets.json"
+    rt.parent.mkdir(parents=True)
+    rt.write_text(json.dumps({"POSTGRES_URL": "postgresql://inf:pw@example.invalid/db"}), encoding="utf-8")
+    hass = _make_hass([])
+    hass.data["infisical"] = {}
+    hass.config.path = lambda rel: str(tmp_path / rel)
+    assert briefing_pg.get_postgres_url(hass=hass, entry_id="entry_1") == "postgresql://inf:pw@example.invalid/db"
+    hass.config.path = lambda rel: str(tmp_path / "missing" / rel)
+    assert briefing_pg.get_postgres_url(hass=hass, entry_id="entry_1") == "postgresql://env:pw@example.invalid/db"
+
+    cleaned = briefing_pg.sanitize_habit_actions(
+        {
+            "light.living": 5,
+            "sensor.user_at_example_com_status": 3,
+            "sensor.old_name": 2,
+            "sensor.deleted": 1,
+        },
+        valid_entity_ids={"light.living", "sensor.new_name"},
+        rename_map={"sensor.old_name": "sensor.new_name"},
+    )
+    assert cleaned == {"light.living": 5, "sensor.new_name": 2}
+
+
+@pytest.mark.asyncio
+async def test_briefing_pg_psycopg2_fallback(monkeypatch) -> None:
+    from custom_components.omniroute import briefing_pg
+
+    calls: list[tuple] = []
+    monkeypatch.setattr(briefing_pg, "asyncpg", None)
+    monkeypatch.setattr(briefing_pg, "psycopg2", object())
+    monkeypatch.setattr(briefing_pg, "_psycopg2_sync", lambda dsn, eid, js: calls.append((dsn, eid, js)) or True)
+    monkeypatch.setattr(briefing_pg, "_psycopg2_load", lambda dsn, eid: {"hourly_opens": {"1-08": 3}, "actions": {"light.living": 2}})
+    hass = _make_hass([])
+    hass.async_add_executor_job = AsyncMock(side_effect=lambda fn, *a: fn(*a))
+    opts = {"postgres_url": "postgresql://fb:pw@example.invalid/db"}
+    assert await briefing_pg.async_sync_habits_to_pg("e1", {"hourly_opens": {}, "actions": {"light.living": 1, "sensor.a_at_b_de": 2}}, hass=hass, options=opts) is True
+    assert len(calls) == 1 and "a_at_b_de" not in calls[0][2]
+    loaded = await briefing_pg.async_load_habits_from_pg("e1", hass=hass, options=opts)
+    assert loaded == {"hourly_opens": {"1-08": 3}, "actions": {"light.living": 2}}
+
+
+def test_parse_briefing_response_suggested_actions_check() -> None:
+    raw = """```json
+    {"headline":"Alles ruhig","summary":"2°C draußen, 1 Licht an.","priority":"ok",
+     "suggested_actions":[{"title":"Rollladen zu","entity_id":"cover.wz","action":"close_cover","reason":"Dunkel"}],
+     "anomalies":[]}
+    ```"""
+    parsed = parse_briefing_response(raw)
     assert len(parsed["suggested_actions"]) == 1
 
     fallback = parse_briefing_response("Plain text fallback without json")

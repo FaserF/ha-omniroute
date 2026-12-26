@@ -181,6 +181,7 @@ CONF_BRIEFING_MAX_ENTITIES: Final = "briefing_max_entities"
 CONF_BRIEFING_CUSTOM_FOCUS: Final = "briefing_custom_focus"
 CONF_BRIEFING_HABIT_LEARNING: Final = "briefing_habit_learning"
 CONF_BRIEFING_INCLUDE_DOMAINS: Final = "briefing_include_domains"
+CONF_POSTGRES_URL: Final = "postgres_url"
 
 DEFAULT_BRIEFING_ENABLED: Final = True
 DEFAULT_BRIEFING_MODE: Final = "both"
