@@ -369,7 +369,7 @@ class BaseOptionsFlow(OptionsSchemaMixin, ProgressFlowMixin, _OPTIONS_FLOW_BASE)
             if self.config_entry is not None:
                 return self.config_entry
         except (AttributeError, ValueError) as exc:
-            _LOGGER.debug("Fallback to legacy config_entry reference: %s", exc)
+            _LOGGER.debug("Config entry not yet attached on OptionsFlow: %s", exc)
         return getattr(self, "_legacy_config_entry", None)
 
     def get_option(self, key: str, default: Any = None) -> Any:
