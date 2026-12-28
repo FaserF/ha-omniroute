@@ -103,7 +103,7 @@ Home Assistant custom integration for OmniRoute and Hermes AI (Conversation, AI 
 
 | Integration | Protocol | Description |
 | :--- | :--- | :--- |
-| **OmniRoute** | `auto-discovery` | Unified LLM routing upstream |
+| **Home Assistant Supervisor / Core** | `native` | Standardized `faserf-ha-templates` / `faserf-addon-sdk` lifecycle & repairs |
 
 ## 🛠️ Troubleshooting
 
